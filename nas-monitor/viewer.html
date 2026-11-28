@@ -1,0 +1,1158 @@
+<title>DS1515+ Burn-in Watch</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one column, read top to bottom like a service report - status lamp, readouts, uptime trace, temperatures, event log. */
+:root {
+  --bg: #f2f4f6;
+  --surface: #ffffff;
+  --ink: #16202a;
+  --ink-2: #5a6572;
+  --line: #e2e6eb;
+  --axis: #c2c9d1;
+  --accent: #1d6bcb;
+  --accent-wash: #e5eefa;
+  --on-accent: #ffffff;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --good: #0aac23;
+  --good-ink: #006c10;
+  --good-wash: #e6f5e8;
+  --warn: #fbb315;
+  --warn-ink: #7a5300;
+  --warn-wash: #fdf3dc;
+  --crit: #dc3c3d;
+  --crit-ink: #b0262a;
+  --crit-wash: #fbe8e8;
+  --hatch: #cdd3da;
+  --font-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1318;
+    --surface: #151b22;
+    --ink: #e7ecf1;
+    --ink-2: #9aa5b1;
+    --line: #26303a;
+    --axis: #3b4653;
+    --accent: #4b93ea;
+    --accent-wash: #16263a;
+    --on-accent: #08121e;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --good: #0aac23;
+    --good-ink: #53c556;
+    --good-wash: #12261a;
+    --warn: #fbb315;
+    --warn-ink: #f6c656;
+    --warn-wash: #2a2312;
+    --crit: #dc3c3d;
+    --crit-ink: #f07a7b;
+    --crit-wash: #2d1618;
+    --hatch: #34404c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1318;
+  --surface: #151b22;
+  --ink: #e7ecf1;
+  --ink-2: #9aa5b1;
+  --line: #26303a;
+  --axis: #3b4653;
+  --accent: #4b93ea;
+  --accent-wash: #16263a;
+  --on-accent: #08121e;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --good: #0aac23;
+  --good-ink: #53c556;
+  --good-wash: #12261a;
+  --warn: #fbb315;
+  --warn-ink: #f6c656;
+  --warn-wash: #2a2312;
+  --crit: #dc3c3d;
+  --crit-ink: #f07a7b;
+  --crit-wash: #2d1618;
+  --hatch: #34404c;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.wrap {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 56px;
+  display: grid;
+  gap: 20px;
+}
+h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 600; }
+p { margin: 0; }
+
+/* Header */
+.top { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: end; justify-content: space-between; }
+.ident { display: grid; gap: 4px; min-width: 0; }
+.eyebrow { font-family: var(--font-data); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+h1 { font-size: 28px; line-height: 1.15; letter-spacing: -0.01em; }
+.loader { display: grid; gap: 6px; justify-items: end; min-width: 0; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.btn {
+  font: 500 14px/1 var(--font-ui);
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--axis);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.btn:hover { border-color: var(--ink-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn:focus-visible, .chart:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.source { font-size: 13px; color: var(--ink-2); text-align: right; }
+.source strong { color: var(--ink); font-weight: 500; }
+.error { font-size: 13px; color: var(--crit-ink); text-align: right; max-width: 46ch; }
+#file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+/* Verdict */
+.verdict {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 22px 24px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 18px;
+  align-items: start;
+}
+.lamp-col { display: grid; justify-items: center; gap: 6px; padding-top: 4px; }
+.lamp {
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--lamp, var(--ink-2));
+  box-shadow: 0 0 0 4px var(--lamp-wash, var(--line)), 0 0 14px 2px var(--lamp, transparent);
+}
+.lamp-label { font-family: var(--font-data); font-size: 10px; letter-spacing: 0.1em; color: var(--ink-2); }
+.verdict[data-state="good"] { --lamp: var(--good); --lamp-wash: var(--good-wash); }
+.verdict[data-state="warn"] { --lamp: var(--warn); --lamp-wash: var(--warn-wash); }
+.verdict[data-state="bad"] { --lamp: var(--crit); --lamp-wash: var(--crit-wash); }
+.verdict[data-state="wait"] { --lamp: var(--accent); --lamp-wash: var(--accent-wash); }
+.verdict-text { display: grid; gap: 8px; min-width: 0; }
+.verdict-tag { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.verdict h2 { font-size: 22px; line-height: 1.25; }
+.verdict p { color: var(--ink-2); max-width: 68ch; }
+.example-flag {
+  font-family: var(--font-data); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 999px; border: 1px dashed var(--ink-2); color: var(--ink-2);
+}
+
+/* Chips */
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 500; line-height: 1;
+  padding: 5px 9px 5px 7px; border-radius: 999px; white-space: nowrap;
+  background: var(--chip-wash, var(--bg)); color: var(--chip-ink, var(--ink-2));
+}
+.chip svg { width: 14px; height: 14px; flex: none; }
+.chip.good { --chip-wash: var(--good-wash); --chip-ink: var(--good-ink); }
+.chip.warn { --chip-wash: var(--warn-wash); --chip-ink: var(--warn-ink); }
+.chip.bad { --chip-wash: var(--crit-wash); --chip-ink: var(--crit-ink); }
+.chip.info { --chip-wash: var(--accent-wash); --chip-ink: var(--accent); }
+
+/* Readouts */
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.tile {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 14px 16px; display: grid; gap: 2px; align-content: start; min-width: 0;
+}
+.tile-label { font-size: 13px; color: var(--ink-2); }
+.tile-value { font-size: 26px; font-weight: 600; line-height: 1.2; display: flex; align-items: center; gap: 8px; }
+.tile-value .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.tile-sub { font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+
+/* Chart cards */
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  padding: 18px 20px 16px; display: grid; gap: 12px; min-width: 0;
+}
+.card-head { display: flex; flex-wrap: wrap; gap: 6px 20px; justify-content: space-between; align-items: end; }
+.card-head > div { display: grid; gap: 2px; min-width: 0; }
+.card h3 { font-size: 17px; }
+.sub { font-size: 13px; color: var(--ink-2); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend svg { flex: none; }
+.chart { position: relative; min-width: 0; border-radius: 6px; touch-action: pan-y; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { font-family: var(--font-data); font-size: 11px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.chart .end-label { fill: var(--ink); font-weight: 500; }
+.chart-note { font-size: 13px; color: var(--ink-2); }
+.tip {
+  position: absolute; top: 6px; z-index: 2; pointer-events: none;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--axis); border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(10, 20, 30, 0.14);
+  padding: 8px 10px; font-size: 13px; min-width: 150px; max-width: 240px;
+  display: grid; gap: 3px;
+}
+.tip-time { font-family: var(--font-data); font-size: 12px; color: var(--ink-2); }
+.tip-row { display: flex; align-items: center; gap: 8px; }
+.tip-row strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tip-row span:last-child { color: var(--ink-2); }
+.tip-key { width: 12px; height: 2px; border-radius: 1px; flex: none; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-weight: 500; font-size: 12px; color: var(--ink-2); padding: 0 12px 8px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td.when { font-family: var(--font-data); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.detail { color: var(--ink-2); min-width: 220px; }
+
+/* Guide */
+.guide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.pattern { border-top: 2px solid var(--line); padding-top: 12px; display: grid; gap: 6px; align-content: start; }
+.pattern h4 { margin: 0; font-size: 15px; font-weight: 600; }
+.pattern p { font-size: 14px; color: var(--ink-2); }
+.section-title { font-size: 17px; }
+
+.foot { font-size: 13px; color: var(--ink-2); display: grid; gap: 4px; }
+.foot code { font-family: var(--font-data); font-size: 12px; }
+
+.drop {
+  position: fixed; inset: 0; z-index: 20;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  display: grid; place-items: center;
+  padding: 24px max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px));
+}
+.drop div {
+  border: 2px dashed var(--accent); border-radius: 16px; padding: 40px 32px;
+  background: var(--surface); font-size: 18px; font-weight: 500; text-align: center;
+}
+
+@media (max-width: 720px) {
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .guide { grid-template-columns: 1fr; }
+  .loader { justify-items: start; }
+  .buttons { justify-content: flex-start; }
+  .source, .error { text-align: left; }
+  .verdict { padding: 18px; gap: 6px 14px; }
+  h1 { font-size: 24px; }
+  .tile-value { font-size: 22px; }
+  table.events thead { display: none; }
+  table.events tr { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  table.events tr:last-child { border-bottom: 0; }
+  table.events td { padding: 0; border: 0; min-width: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lamp { transition: background-color 0.3s, box-shadow 0.3s; }
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="ident">
+      <p class="eyebrow">Synology DS1515+ · burn-in log</p>
+      <h1>DS1515+ Burn-in Watch</h1>
+    </div>
+    <div class="loader">
+      <div class="buttons">
+        <label class="btn primary" for="file" tabindex="0" id="openBtn">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h6l4 4v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1Z M9 2.5v4h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+          Open nasmon.csv
+        </label>
+        <button class="btn" type="button" id="toggleBtn" hidden></button>
+      </div>
+      <input type="file" id="file" accept=".csv,text/csv,text/plain">
+      <p class="source" id="source"></p>
+      <p class="error" id="error" role="alert" hidden></p>
+    </div>
+  </header>
+
+  <section class="verdict" id="verdict" data-state="wait" aria-live="polite">
+    <div class="lamp-col" aria-hidden="true">
+      <span class="lamp"></span>
+      <span class="lamp-label">STATUS</span>
+    </div>
+    <div class="verdict-text">
+      <div class="verdict-tag" id="verdictTag"></div>
+      <h2 id="verdictHead">Waiting for a log</h2>
+      <p id="verdictBody"></p>
+    </div>
+  </section>
+
+  <section class="tiles" id="tiles" aria-label="Readouts"></section>
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h3>Uptime</h3>
+        <p class="sub" id="upSub">Climbs while it runs and drops to zero at every restart.</p>
+      </div>
+      <div class="legend" aria-label="Legend">
+        <span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 11 6 6 11 1 6Z" fill="var(--crit)"/></svg>Unexpected restart</span>
+        <span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="var(--ink-2)"/></svg>Clean restart</span>
+        <span><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><rect width="16" height="12" rx="2" fill="url(#hatchKey)"/><defs><pattern id="hatchKey" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="var(--surface)"/><line x1="0" y1="0" x2="0" y2="5" stroke="var(--hatch)" stroke-width="2.5"/></pattern></defs></svg>Off or not recording</span>
+      </div>
+    </div>
+    <div class="chart" id="upChart" tabindex="0"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h3>Temperatures</h3>
+        <p class="sub">Degrees Celsius. Drives are read every 10 minutes and skipped while they sleep.</p>
+      </div>
+      <div class="legend" aria-label="Legend">
+        <span><svg width="14" height="4" viewBox="0 0 14 4" aria-hidden="true"><rect y="1" width="14" height="2" rx="1" fill="var(--series-1)"/></svg>CPU</span>
+        <span><svg width="14" height="4" viewBox="0 0 14 4" aria-hidden="true"><rect y="1" width="14" height="2" rx="1" fill="var(--series-2)"/></svg>Hottest drive</span>
+      </div>
+    </div>
+    <div class="chart" id="tempChart" tabindex="0"></div>
+    <p class="chart-note" id="tempNote" hidden></p>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><h3>Restarts and gaps</h3><p class="sub">Everything other than the routine once-a-minute readings.</p></div></div>
+    <div class="table-wrap">
+      <table class="events">
+        <thead><tr><th>When</th><th>What happened</th><th>Details</th></tr></thead>
+        <tbody id="events"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><h3>Day by day</h3><p class="sub">The same readings as a table.</p></div></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Day</th><th class="num">Hours recorded</th><th class="num">Unexpected</th><th class="num">Clean</th><th class="num">Peak CPU</th><th class="num">Peak drive</th></tr></thead>
+        <tbody id="days"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3 class="section-title">Reading the result</h3>
+    <div class="guide">
+      <div class="pattern">
+        <h4>Only clean restarts</h4>
+        <p>Those are DSM updates, a power schedule or you. Nothing is wrong. Keep watching for a week or two.</p>
+      </div>
+      <div class="pattern">
+        <h4>Unexpected restart, back within minutes</h4>
+        <p>It went down while running and came straight back. The RAM is the original Synology stick, so the power supply is the first suspect. The C2000 clock fault can also do this in its early stages.</p>
+      </div>
+      <div class="pattern">
+        <h4>Went down and stayed down</h4>
+        <p>A long gap before the next boot means it didn't come back by itself. If the power LED was blinking blue and the drives didn't spin, that is the Atom C2000 clock fault, and the 100&nbsp;&Omega; resistor mod is the fix.</p>
+      </div>
+      <div class="pattern">
+        <h4>Readings stopped without a restart</h4>
+        <p>The system stalled or froze for a while but never rebooted. Once is not much to go on. If it keeps happening, treat it like a crash.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>Your file is read in this browser only. Nothing is uploaded.</p>
+    <p>Get the log from DSM: File Station, open the <code>monitor</code> folder, select <code>nasmon.csv</code>, then Action &gt; Download. You can also drop the file anywhere on this page.</p>
+  </footer>
+</div>
+
+<div class="drop" id="drop" hidden><div>Drop nasmon.csv to load it</div></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (s) => document.querySelector(s);
+  const STORE_KEY = 'nasmon-csv-v1';
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const MIN = 60e3, HOUR = 3600e3, DAY = 86400e3;
+
+  const fmtDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  const fmtDayTick = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric' });
+  const fmtTime = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
+  const fmtFull = (t) => fmtDay.format(new Date(t)) + ', ' + fmtTime.format(new Date(t));
+  const fmtInt = new Intl.NumberFormat();
+
+  function dur(s) {
+    s = Math.max(0, Math.round(s));
+    const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+    if (d) return `${d}d ${h}h`;
+    if (h) return `${h}h ${m}m`;
+    if (m) return `${m} min`;
+    return `${s} s`;
+  }
+  function durLong(s) {
+    s = Math.max(0, Math.round(s));
+    const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+    const p = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+    if (d) return h ? `${p(d, 'day')} ${p(h, 'hour')}` : p(d, 'day');
+    if (h) return m ? `${p(h, 'hour')} ${p(m, 'minute')}` : p(h, 'hour');
+    if (m) return p(m, 'minute');
+    return p(s, 'second');
+  }
+  const num = (s) => (s === undefined || s === null || String(s).trim() === '' || !isFinite(+s)) ? null : +s;
+
+  // ---------- parsing ----------
+
+  function parseNote(s) {
+    const o = {};
+    String(s || '').trim().split(/\s+/).forEach((kv) => {
+      if (!kv) return;
+      const i = kv.indexOf('=');
+      if (i > 0) o[kv.slice(0, i)] = kv.slice(i + 1); else o[kv] = true;
+    });
+    return o;
+  }
+  function parseDisks(s) {
+    if (!s) return [];
+    return String(s).split(';').map((p) => {
+      const i = p.lastIndexOf(':');
+      return { name: p.slice(0, i), temp: num(p.slice(i + 1)) };
+    }).filter((d) => d.name && d.temp !== null);
+  }
+
+  function parseCSV(text) {
+    const lines = String(text).split(/\r?\n/);
+    const header = (lines[0] || '').split(',').map((h) => h.trim());
+    const col = (n) => header.indexOf(n);
+    const need = ['epoch', 'type', 'boot_id', 'uptime_s'];
+    if (need.some((n) => col(n) < 0)) {
+      throw new Error('This file does not look like nasmon.csv. Its first line should start with "epoch,time,type,boot_id".');
+    }
+    const c = {
+      epoch: col('epoch'), type: col('type'), boot: col('boot_id'), up: col('uptime_s'),
+      load: col('load1'), cpu: col('cpu_c'), mem: col('mem_pct'), disk: col('disk_c'), note: col('note'),
+    };
+    const rows = [];
+    for (let i = 1; i < lines.length; i++) {
+      const line = lines[i];
+      if (!line) continue;
+      const f = line.split(',');
+      if (f.length < header.length) continue; // a half-written line after a crash
+      const epoch = num(f[c.epoch]);
+      if (epoch === null) continue;
+      const disks = c.disk >= 0 ? parseDisks(f[c.disk]) : [];
+      rows.push({
+        t: epoch * 1000,
+        type: f[c.type],
+        boot: f[c.boot],
+        up: num(f[c.up]) || 0,
+        load: c.load >= 0 ? num(f[c.load]) : null,
+        cpu: c.cpu >= 0 ? num(f[c.cpu]) : null,
+        mem: c.mem >= 0 ? num(f[c.mem]) : null,
+        disks,
+        diskMax: disks.length ? disks.reduce((a, d) => (d.temp > a.temp ? d : a)) : null,
+        note: c.note >= 0 ? parseNote(f[c.note]) : {},
+      });
+    }
+    if (!rows.length) throw new Error('The file has a header but no readings yet. Give the monitor a few minutes and download it again.');
+    rows.sort((a, b) => a.t - b.t);
+    return rows;
+  }
+
+  // ---------- analysis ----------
+
+  function analyze(rows) {
+    const diffs = [];
+    for (let i = 1; i < rows.length; i++) {
+      if (rows[i].type === 'hb' && rows[i].boot === rows[i - 1].boot) diffs.push(rows[i].up - rows[i - 1].up);
+    }
+    diffs.sort((a, b) => a - b);
+    const intervalS = diffs.length ? Math.max(1, diffs[diffs.length >> 1]) : 60;
+    const gapLimitS = Math.max(intervalS * 5, 300);
+
+    const events = [];
+    const bands = [];
+    const segs = [];
+    let seg = null;
+
+    rows.forEach((r, i) => {
+      const p = rows[i - 1];
+      const sameBoot = p && p.boot === r.boot;
+      const upGap = sameBoot ? r.up - p.up : 0;
+      if (!seg || !sameBoot || upGap > gapLimitS) { seg = []; segs.push(seg); }
+      seg.push(r);
+
+      if (r.type === 'boot') {
+        const n = r.note;
+        if (n.prev === 'first_run' || !p) {
+          events.push({ t: r.t, kind: 'first' });
+        } else if (n.prev === 'clean' || n.prev === 'unexpected') {
+          const went = num(n.went_down) !== null ? num(n.went_down) * 1000 : p.t;
+          const bootT = num(n.boot_epoch) !== null ? num(n.boot_epoch) * 1000 : r.t - r.up * 1000;
+          const downS = num(n.down_s) !== null ? num(n.down_s) : Math.max(0, (bootT - went) / 1000);
+          const prevUpS = num(n.prev_up_s) !== null ? num(n.prev_up_s) : p.up;
+          events.push({ t: r.t, kind: n.prev, wentDown: went, bootT, downS, prevUpS });
+          bands.push({ from: p.t, to: r.t, kind: n.prev, downS });
+        }
+      } else if (r.type === 'start' && sameBoot && upGap > gapLimitS) {
+        events.push({ t: r.t, kind: 'monitor', gapS: upGap });
+        bands.push({ from: p.t, to: r.t, kind: 'monitor', downS: upGap });
+      } else if (sameBoot && upGap > gapLimitS) {
+        events.push({ t: p.t, kind: 'stall', gapS: upGap, to: r.t });
+        bands.push({ from: p.t, to: r.t, kind: 'stall', downS: upGap });
+      } else if (!sameBoot && p && r.type !== 'boot') {
+        // A new boot without a boot line (monitor started late). Treat the change of boot as a restart of unknown kind.
+        const clean = rows.some((x) => x.type === 'shutdown' && x.boot === p.boot);
+        events.push({ t: r.t, kind: clean ? 'clean' : 'unexpected', wentDown: p.t, bootT: r.t - r.up * 1000, downS: Math.max(0, (r.t - r.up * 1000 - p.t) / 1000), prevUpS: p.up });
+        bands.push({ from: p.t, to: r.t, kind: clean ? 'clean' : 'unexpected' });
+      }
+    });
+
+    const first = rows[0], last = rows[rows.length - 1];
+    let cpuPeak = null, diskPeak = null, longestUp = 0;
+    const byBoot = new Map();
+    rows.forEach((r) => {
+      if (r.cpu !== null && (!cpuPeak || r.cpu > cpuPeak.v)) cpuPeak = { v: r.cpu, t: r.t };
+      if (r.diskMax && (!diskPeak || r.diskMax.temp > diskPeak.v)) diskPeak = { v: r.diskMax.temp, t: r.t, name: r.diskMax.name };
+      byBoot.set(r.boot, Math.max(byBoot.get(r.boot) || 0, r.up));
+    });
+    byBoot.forEach((v) => { longestUp = Math.max(longestUp, v); });
+
+    return {
+      rows, segs, events, bands, intervalS, gapLimitS,
+      first, last,
+      spanS: (last.t - first.t) / 1000,
+      unexpected: events.filter((e) => e.kind === 'unexpected'),
+      clean: events.filter((e) => e.kind === 'clean'),
+      stalls: events.filter((e) => e.kind === 'stall'),
+      cpuPeak, diskPeak, longestUp,
+      currentUp: last.type === 'shutdown' ? null : last.up,
+      endedWithShutdown: last.type === 'shutdown',
+      ageS: (Date.now() - last.t) / 1000,
+    };
+  }
+
+  // ---------- example data ----------
+
+  function makeExample() {
+    const rows = [];
+    const step = 60;
+    const now = Math.floor(Date.now() / 60000) * 60 - 120;
+    const start = now - Math.round(6.25 * 86400);
+    const d0 = new Date(start * 1000);
+    const at = (dayOffset, h, m) => {
+      const d = new Date(d0); d.setDate(d.getDate() + dayOffset); d.setHours(h, m, 0, 0);
+      return Math.floor(d.getTime() / 1000);
+    };
+    const cleanDown = at(2, 3, 4);
+    const crash = at(4, 21, 37);
+    const boots = [
+      { id: '7c1e09a2', from: start, to: cleanDown, bootEpoch: start - 420 },
+      { id: 'e3b4415f', from: cleanDown + 330, to: crash, bootEpoch: cleanDown + 240 },
+      { id: '51d0c8e7', from: crash + 210, to: now, bootEpoch: crash + 95 },
+    ];
+    let seed = 7;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const iso = (e) => new Date(e * 1000).toISOString().replace(/\.\d+Z$/, '+0000');
+    const line = (e, type, b, extra) => {
+      const hour = new Date(e * 1000).getHours() + new Date(e * 1000).getMinutes() / 60;
+      const daily = Math.sin(((hour - 9) / 24) * 2 * Math.PI);
+      const busy = (hour > 1 && hour < 2.5) ? 1.6 : 0;
+      const load = Math.max(0.02, 0.25 + busy + rand() * 0.35);
+      const cpu = Math.round(47 + 3 * daily + busy * 5 + rand() * 2.5);
+      const mem = Math.round(58 + busy * 6 + rand() * 4);
+      const disk = extra.disk ? `sda:${Math.round(34 + 2 * daily + busy * 2 + rand())}` : '';
+      return [e, iso(e), type, b.id, e - b.bootEpoch, load.toFixed(2), cpu, mem, disk, extra.note || ''].join(',');
+    };
+    const out = ['epoch,time,type,boot_id,uptime_s,load1,cpu_c,mem_pct,disk_c,note'];
+    let prev = null;
+    boots.forEach((b, bi) => {
+      let note;
+      if (bi === 0) note = 'prev=first_run cpu_src=sysfs';
+      else {
+        const kind = bi === 1 ? 'clean' : 'unexpected';
+        note = `prev=${kind} went_down=${prev.lastE} down_s=${b.bootEpoch - prev.lastE} prev_up_s=${prev.lastE - prev.bootEpoch} boot_epoch=${b.bootEpoch} cpu_src=sysfs`;
+      }
+      out.push(line(b.from, 'boot', b, { note, disk: true }));
+      let n = 0, e = b.from;
+      for (e = b.from + step; e <= b.to; e += step) {
+        n++;
+        out.push(line(e, 'hb', b, { disk: n % 10 === 0 }));
+      }
+      const lastE = e - step;
+      if (bi === 0) out.push(line(lastE + 20, 'shutdown', b, { note: 'clean' }));
+      prev = { lastE: bi === 0 ? lastE + 20 : lastE, bootEpoch: b.bootEpoch };
+    });
+    return out.join('\n') + '\n';
+  }
+
+  // ---------- small DOM helpers ----------
+
+  function el(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    if (attrs) Object.entries(attrs).forEach(([k, v]) => {
+      if (k === 'class') n.className = v; else if (k === 'text') n.textContent = v; else n.setAttribute(k, v);
+    });
+    kids.flat().forEach((k) => { if (k !== null && k !== undefined) n.append(k.nodeType ? k : document.createTextNode(String(k))); });
+    return n;
+  }
+  function svgEl(tag, attrs) {
+    const n = document.createElementNS(SVGNS, tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => n.setAttribute(k, v));
+    return n;
+  }
+  const ICONS = {
+    bad: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.2 13 12.3H1Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M7 5.3v3.2M7 10.1v.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    good: '<svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m4.4 7.1 1.8 1.8 3.5-3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    warn: '<svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 3.8v3.6M7 9.6v.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    info: '<svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 3.6V7l2.2 1.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    neutral: '<svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="3" fill="currentColor"/></svg>',
+  };
+  function chip(kind, label) {
+    const c = el('span', { class: 'chip ' + kind });
+    c.innerHTML = ICONS[kind] || ICONS.neutral; // fixed markup, no data
+    c.append(document.createTextNode(label));
+    return c;
+  }
+
+  // ---------- verdict, tiles, tables ----------
+
+  function renderVerdict(a, isExample) {
+    const v = $('#verdict'), tag = $('#verdictTag');
+    tag.replaceChildren();
+    if (isExample) tag.append(el('span', { class: 'example-flag', text: 'Example data, not from your NAS' }));
+    const span = durLong(a.spanS);
+    const long = a.unexpected.filter((e) => e.downS >= 15 * 60);
+    let state, head, body = [];
+
+    if (a.unexpected.length) {
+      state = 'bad';
+      const n = a.unexpected.length;
+      head = `${n} unexpected restart${n === 1 ? '' : 's'} in ${span}`;
+      const quick = a.unexpected.filter((e) => e.downS < 15 * 60);
+      if (quick.length) {
+        const e = quick[quick.length - 1];
+        body.push(`${quick.length === 1 ? 'On ' + fmtFull(e.t) + ' it' : 'It'} went down while running and booted again ${dur(e.downS)} later. The RAM is the original Synology stick, so the power supply is the first suspect. The C2000 clock fault can also do this early on.`);
+      }
+      if (long.length) {
+        const e = long[long.length - 1];
+        body.push(`After going down on ${fmtFull(e.wentDown)} it stayed off for ${durLong(e.downS)}. If you didn't switch it off yourself, it didn't come back by itself, which is the pattern of the Atom C2000 clock fault.`);
+      }
+    } else if (a.stalls.length) {
+      state = 'warn';
+      head = `No restarts, but readings stopped ${a.stalls.length === 1 ? 'once' : a.stalls.length + ' times'}`;
+      const e = a.stalls[a.stalls.length - 1];
+      body.push(`On ${fmtFull(e.t)} the NAS stopped writing readings for ${durLong(e.gapS)} without rebooting. It may have stalled under heavy load. Watch whether it happens again.`);
+    } else if (a.spanS < DAY / 1000) {
+      state = 'wait';
+      head = `Watching for ${span} so far`;
+      body.push('No unexpected restarts yet, but it is too early to tell. Leave it running for at least a week, with a few full shutdowns and cold starts along the way.');
+    } else if (a.spanS < 7 * DAY / 1000) {
+      state = 'good';
+      head = `No unexpected restarts in ${span}`;
+      body.push('So far so good. Give it at least a week, including a few full shutdowns and cold starts, before you trust it with real data.');
+    } else {
+      state = 'good';
+      head = `No unexpected restarts in ${span}`;
+      body.push("That's a good sign. The seller's restarts may have come from their drives. Keep a backup anyway: every unit of this model has the C2000 flaw, and the hardware is about ten years old.");
+    }
+    if (a.cpuPeak && a.cpuPeak.v >= 80) body.push(`The CPU reached ${a.cpuPeak.v} °C. Clean the fans and vents.`);
+    if (a.diskPeak && a.diskPeak.v >= 50) body.push(`A drive reached ${a.diskPeak.v} °C, which is hot for a hard drive. Check the rear fans.`);
+
+    v.dataset.state = state;
+    $('#verdictHead').textContent = head;
+    $('#verdictBody').textContent = body.join(' ');
+  }
+
+  function tile(label, value, sub, dotVar) {
+    const val = el('div', { class: 'tile-value' });
+    if (dotVar) { const d = el('span', { class: 'dot' }); d.style.background = `var(${dotVar})`; val.append(d); }
+    val.append(document.createTextNode(value));
+    return el('div', { class: 'tile' }, el('div', { class: 'tile-label', text: label }), val, el('div', { class: 'tile-sub', text: sub }));
+  }
+
+  function renderTiles(a) {
+    const t = $('#tiles');
+    t.replaceChildren(
+      tile('Watched for', dur(a.spanS), 'since ' + fmtFull(a.first.t)),
+      tile('Unexpected restarts', String(a.unexpected.length),
+        `and ${a.clean.length} clean restart${a.clean.length === 1 ? '' : 's'}`,
+        a.unexpected.length ? '--crit' : '--good'),
+      tile('Longest time up', dur(a.longestUp),
+        a.currentUp !== null ? 'up now for ' + dur(a.currentUp) : 'log ends with a clean shutdown'),
+      tile('Peak CPU', a.cpuPeak ? `${a.cpuPeak.v} °C` : 'n/a',
+        a.cpuPeak ? fmtFull(a.cpuPeak.t) : 'this unit does not report it'),
+      tile('Peak drive', a.diskPeak ? `${a.diskPeak.v} °C` : 'n/a',
+        a.diskPeak ? `${a.diskPeak.name}, ${fmtFull(a.diskPeak.t)}` : 'no drive readings yet'),
+      tile('Readings', fmtInt.format(a.rows.length), `one every ${a.intervalS} s`),
+    );
+  }
+
+  function renderEvents(a) {
+    const tb = $('#events');
+    tb.replaceChildren();
+    const ordered = a.events.slice().sort((x, y) => x.t - y.t);
+    ordered.forEach((e) => {
+      let c, detail;
+      if (e.kind === 'first') { c = chip('info', 'Monitoring started'); detail = 'First reading in this log.'; }
+      else if (e.kind === 'clean') { c = chip('neutral', 'Clean restart'); detail = `Shut down normally after ${dur(e.prevUpS)} up, then off for ${dur(e.downS)}.`; }
+      else if (e.kind === 'unexpected') {
+        c = chip('bad', 'Unexpected restart');
+        detail = `Had been up ${dur(e.prevUpS)}. Last reading ${fmtTime.format(new Date(e.wentDown))}, booted again ${dur(e.downS)} later, with no clean shutdown in between.`;
+        if (e.downS >= 15 * 60) detail += ' It stayed down a long time.';
+      }
+      else if (e.kind === 'stall') { c = chip('warn', 'Readings stopped'); detail = `No readings for ${dur(e.gapS)}, and no reboot.`; }
+      else if (e.kind === 'monitor') { c = chip('neutral', 'Monitor restarted'); detail = `The monitor was not running for ${dur(e.gapS)}. The NAS stayed up.`; }
+      tb.append(el('tr', null, el('td', { class: 'when', text: fmtFull(e.t) }), el('td', null, c), el('td', { class: 'detail', text: detail })));
+    });
+    if (a.endedWithShutdown) {
+      tb.append(el('tr', null, el('td', { class: 'when', text: fmtFull(a.last.t) }), el('td', null, chip('neutral', 'Shut down')), el('td', { class: 'detail', text: 'The log ends with a clean shutdown.' })));
+    }
+  }
+
+  function renderDays(a) {
+    const tb = $('#days');
+    tb.replaceChildren();
+    const days = new Map();
+    const key = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+    a.rows.forEach((r) => {
+      const k = key(r.t);
+      if (!days.has(k)) days.set(k, { n: 0, cpu: null, disk: null, u: 0, c: 0 });
+      const d = days.get(k);
+      d.n++;
+      if (r.cpu !== null) d.cpu = d.cpu === null ? r.cpu : Math.max(d.cpu, r.cpu);
+      if (r.diskMax) d.disk = d.disk === null ? r.diskMax.temp : Math.max(d.disk, r.diskMax.temp);
+    });
+    a.events.forEach((e) => {
+      const d = days.get(key(e.t));
+      if (!d) return;
+      if (e.kind === 'unexpected') d.u++;
+      if (e.kind === 'clean') d.c++;
+    });
+    [...days.entries()].sort((x, y) => x[0] - y[0]).forEach(([k, d]) => {
+      const hours = Math.min(24, (d.n * a.intervalS) / 3600);
+      tb.append(el('tr', null,
+        el('td', { class: 'when', text: fmtDay.format(new Date(k)) }),
+        el('td', { class: 'num', text: hours.toFixed(1) }),
+        el('td', { class: 'num', text: String(d.u) }),
+        el('td', { class: 'num', text: String(d.c) }),
+        el('td', { class: 'num', text: d.cpu === null ? '–' : `${d.cpu} °C` }),
+        el('td', { class: 'num', text: d.disk === null ? '–' : `${d.disk} °C` }),
+      ));
+    });
+  }
+
+  // ---------- charts ----------
+
+  function niceScale(min, max, count) {
+    if (!(max > min)) { max = min + 1; }
+    const raw = (max - min) / count;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const n = raw / mag;
+    const step = (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * mag;
+    const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step;
+    const ticks = [];
+    for (let v = lo; v <= hi + step / 2; v += step) ticks.push(+v.toFixed(6));
+    return { lo, hi, ticks };
+  }
+
+  function timeTicks(x0, x1, width) {
+    const steps = [10 * MIN, 15 * MIN, 30 * MIN, HOUR, 2 * HOUR, 3 * HOUR, 6 * HOUR, 12 * HOUR, DAY, 2 * DAY, 7 * DAY];
+    const span = Math.max(x1 - x0, MIN);
+    let step = steps[steps.length - 1];
+    for (const s of steps) { if (width * (s / span) >= 68) { step = s; break; } }
+    const ticks = [];
+    const d = new Date(x0); d.setHours(0, 0, 0, 0);
+    if (step >= DAY) {
+      if (d.getTime() < x0) d.setDate(d.getDate() + 1);
+      while (d.getTime() <= x1) { ticks.push({ t: d.getTime(), label: fmtDayTick.format(d) }); d.setDate(d.getDate() + step / DAY); }
+    } else {
+      let t = d.getTime();
+      while (t < x0) t += step;
+      for (; t <= x1; t += step) {
+        const dt = new Date(t);
+        const midnight = dt.getHours() === 0 && dt.getMinutes() === 0;
+        ticks.push({ t, label: midnight ? fmtDayTick.format(dt) : fmtTime.format(dt) });
+      }
+    }
+    return ticks;
+  }
+
+  // Keep the highest point per 1.5px column so peaks survive thinning.
+  function thin(points, X) {
+    const out = [];
+    let col = null, best = null;
+    points.forEach((p) => {
+      const c = Math.floor(X(p.t) / 1.5);
+      if (c !== col) { if (best) out.push(best); col = c; best = p; }
+      else if (p.v > best.v) best = p;
+    });
+    if (best) out.push(best);
+    if (points.length && out[out.length - 1] !== points[points.length - 1]) out.push(points[points.length - 1]);
+    return out;
+  }
+
+  function drawChart(host, cfg) {
+    host.replaceChildren();
+    const W = Math.max(280, host.clientWidth);
+    const H = cfg.height;
+    const m = { l: 44, r: cfg.endLabels ? 52 : 16, t: 10, b: 26 };
+    const iw = W - m.l - m.r, ih = H - m.t - m.b;
+    const x0 = cfg.x0, x1 = Math.max(cfg.x1, cfg.x0 + MIN);
+    const X = (t) => m.l + ((t - x0) / (x1 - x0)) * iw;
+    const Y = (v) => m.t + ih - ((v - cfg.y.lo) / (cfg.y.hi - cfg.y.lo)) * ih;
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': cfg.aria });
+
+    const defs = svgEl('defs');
+    const pat = svgEl('pattern', { id: host.id + '-hatch', width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' });
+    pat.append(svgEl('rect', { width: 6, height: 6, fill: 'var(--surface)' }), svgEl('line', { x1: 0, y1: 0, x2: 0, y2: 6, stroke: 'var(--hatch)', 'stroke-width': 3 }));
+    defs.append(pat);
+    svg.append(defs);
+
+    // grid + y ticks
+    cfg.y.ticks.forEach((v) => {
+      const y = Y(v);
+      svg.append(svgEl('line', { x1: m.l, x2: m.l + iw, y1: y, y2: y, stroke: v === cfg.y.lo ? 'var(--axis)' : 'var(--line)', 'stroke-width': 1, 'shape-rendering': 'crispEdges' }));
+      const tx = svgEl('text', { x: m.l - 8, y: y + 4, 'text-anchor': 'end' });
+      tx.textContent = cfg.yFmt(v);
+      svg.append(tx);
+    });
+    // x ticks
+    timeTicks(x0, x1, iw).forEach((tk) => {
+      const x = X(tk.t);
+      if (x < m.l - 0.5 || x > m.l + iw + 0.5) return;
+      svg.append(svgEl('line', { x1: x, x2: x, y1: m.t + ih, y2: m.t + ih + 4, stroke: 'var(--axis)', 'stroke-width': 1, 'shape-rendering': 'crispEdges' }));
+      const tx = svgEl('text', { x, y: H - 6, 'text-anchor': 'middle' });
+      tx.textContent = tk.label;
+      svg.append(tx);
+    });
+
+    // off / gap bands
+    (cfg.bands || []).forEach((b) => {
+      const xa = X(b.from), xb = X(b.to);
+      const w = Math.max(3, xb - xa);
+      svg.append(svgEl('rect', { x: xa, y: m.t, width: w, height: ih, fill: `url(#${host.id}-hatch)` }));
+    });
+
+    // series
+    cfg.series.forEach((s) => {
+      s.segs.forEach((seg) => {
+        if (!seg.length) return;
+        const pts = thin(seg, X);
+        if (pts.length === 1) {
+          svg.append(svgEl('circle', { cx: X(pts[0].t), cy: Y(pts[0].v), r: 2.5, fill: s.color }));
+          return;
+        }
+        const d = pts.map((p, i) => (i ? 'L' : 'M') + X(p.t).toFixed(1) + ',' + Y(p.v).toFixed(1)).join('');
+        if (s.area) {
+          const base = Y(cfg.y.lo);
+          svg.append(svgEl('path', { d: d + `L${X(pts[pts.length - 1].t).toFixed(1)},${base}L${X(pts[0].t).toFixed(1)},${base}Z`, fill: s.color, 'fill-opacity': 0.1, stroke: 'none' }));
+        }
+        svg.append(svgEl('path', { d, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+      });
+      if (cfg.endLabels && s.endLabel) {
+        const lastSeg = s.segs.filter((g) => g.length).pop();
+        if (lastSeg) {
+          const p = lastSeg[lastSeg.length - 1];
+          s._end = { x: X(p.t), y: Y(p.v) };
+        }
+      }
+    });
+    // end labels with simple collision avoidance
+    if (cfg.endLabels) {
+      const ends = cfg.series.filter((s) => s._end).sort((a, b) => a._end.y - b._end.y);
+      for (let i = 1; i < ends.length; i++) {
+        ends[i]._ly = Math.max(ends[i]._ly || ends[i]._end.y, (ends[i - 1]._ly || ends[i - 1]._end.y) + 14);
+      }
+      ends.forEach((s) => {
+        const ly = s._ly || s._end.y;
+        svg.append(svgEl('circle', { cx: s._end.x, cy: s._end.y, r: 4, fill: s.color, stroke: 'var(--surface)', 'stroke-width': 2 }));
+        const tx = svgEl('text', { x: m.l + iw + 8, y: ly + 4, class: 'end-label' });
+        tx.textContent = s.endLabel;
+        svg.append(tx);
+        delete s._end; delete s._ly;
+      });
+    }
+
+    // restart markers
+    (cfg.markers || []).forEach((mk) => {
+      const x = X(mk.t), y = Y(mk.v);
+      if (mk.kind === 'unexpected') {
+        svg.append(svgEl('path', { d: `M${x},${y - 7}L${x + 7},${y}L${x},${y + 7}L${x - 7},${y}Z`, fill: 'var(--crit)', stroke: 'var(--surface)', 'stroke-width': 2 }));
+      } else {
+        svg.append(svgEl('circle', { cx: x, cy: y, r: 5, fill: 'var(--ink-2)', stroke: 'var(--surface)', 'stroke-width': 2 }));
+      }
+    });
+
+    // hover layer
+    const cross = svgEl('line', { y1: m.t, y2: m.t + ih, stroke: 'var(--ink-2)', 'stroke-width': 1, visibility: 'hidden', 'shape-rendering': 'crispEdges' });
+    svg.append(cross);
+    const dots = cfg.series.map((s) => {
+      const c = svgEl('circle', { r: 4, fill: s.color, stroke: 'var(--surface)', 'stroke-width': 2, visibility: 'hidden' });
+      svg.append(c);
+      return c;
+    });
+    host.append(svg);
+    const tip = el('div', { class: 'tip', role: 'status' });
+    tip.hidden = true;
+    host.append(tip);
+
+    const hov = cfg.hover; // sorted rows
+    let idx = -1;
+    const nearest = (t) => {
+      let lo = 0, hi = hov.length - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (hov[mid].t < t) lo = mid + 1; else hi = mid; }
+      if (lo > 0 && Math.abs(hov[lo - 1].t - t) < Math.abs(hov[lo].t - t)) lo--;
+      return lo;
+    };
+    const hide = () => { cross.setAttribute('visibility', 'hidden'); dots.forEach((d) => d.setAttribute('visibility', 'hidden')); tip.hidden = true; };
+    const placeTip = (x) => {
+      tip.hidden = false;
+      const tw = tip.offsetWidth;
+      let left = x + 14;
+      if (left + tw > W) left = x - 14 - tw;
+      tip.style.left = Math.max(0, left) + 'px';
+    };
+    const showBand = (b, x) => {
+      cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('visibility', 'visible');
+      dots.forEach((d) => d.setAttribute('visibility', 'hidden'));
+      const label = { unexpected: 'Down, then an unexpected restart', clean: 'Off after a clean shutdown', stall: 'No readings, no reboot', monitor: 'Monitor not running' }[b.kind] || 'No readings';
+      tip.replaceChildren(
+        el('div', { class: 'tip-time', text: `${fmtFull(b.from)} to ${fmtTime.format(new Date(b.to))}` }),
+        el('div', { class: 'tip-row' }, el('strong', { text: dur((b.to - b.from) / 1000) }), el('span', { text: 'without readings' })),
+        el('div', { class: 'tip-row' }, el('span', { text: label })),
+      );
+      placeTip(x);
+    };
+    const showIdx = (i) => {
+      if (!hov.length) return;
+      idx = Math.max(0, Math.min(hov.length - 1, i));
+      const r = hov[idx];
+      const x = X(r.t);
+      cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('visibility', 'visible');
+      const rowsOut = cfg.tip(r);
+      cfg.series.forEach((s, si) => {
+        const v = s.at(r);
+        if (v === null || v === undefined) { dots[si].setAttribute('visibility', 'hidden'); return; }
+        dots[si].setAttribute('cx', x); dots[si].setAttribute('cy', Y(v)); dots[si].setAttribute('visibility', 'visible');
+      });
+      tip.replaceChildren(el('div', { class: 'tip-time', text: fmtFull(r.t) }), ...rowsOut.map((o) => {
+        const k = el('span', { class: 'tip-key' });
+        k.style.background = o.color || 'transparent';
+        return el('div', { class: 'tip-row' }, k, el('strong', { text: o.value }), el('span', { text: o.label }));
+      }));
+      placeTip(x);
+    };
+    host.onpointermove = (ev) => {
+      const rect = svg.getBoundingClientRect();
+      const px = (ev.clientX - rect.left) * (W / rect.width);
+      if (px < m.l || px > m.l + iw) { hide(); return; }
+      const t = x0 + ((px - m.l) / iw) * (x1 - x0);
+      const band = (cfg.bands || []).find((b) => t >= b.from && t <= b.to);
+      if (band) { showBand(band, px); return; }
+      showIdx(nearest(t));
+    };
+    host.onpointerleave = hide;
+    host.onblur = hide;
+    host.onfocus = () => showIdx(idx >= 0 ? idx : hov.length - 1);
+    host.onkeydown = (ev) => {
+      const stepN = Math.max(1, Math.round(hov.length / 120));
+      if (ev.key === 'ArrowRight') { showIdx(idx + stepN); ev.preventDefault(); }
+      else if (ev.key === 'ArrowLeft') { showIdx(idx - stepN); ev.preventDefault(); }
+      else if (ev.key === 'Home') { showIdx(0); ev.preventDefault(); }
+      else if (ev.key === 'End') { showIdx(hov.length - 1); ev.preventDefault(); }
+      else if (ev.key === 'Escape') hide();
+    };
+  }
+
+  function renderCharts(a) {
+    const x0 = a.first.t, x1 = a.last.t;
+    const c1 = 'var(--series-1)', c2 = 'var(--series-2)';
+
+    // Uptime
+    const maxUp = Math.max(...a.rows.map((r) => r.up), 1);
+    const inDays = maxUp > 72 * 3600;
+    const unit = inDays ? 86400 : 3600;
+    const yUp = niceScale(0, maxUp / unit, 4);
+    $('#upSub').textContent = `In ${inDays ? 'days' : 'hours'}. Climbs while it runs and drops to zero at every restart.`;
+    const upSegs = a.segs.map((s) => s.map((r) => ({ t: r.t, v: r.up / unit })));
+    const markers = a.events.filter((e) => e.kind === 'unexpected' || e.kind === 'clean').map((e) => {
+      const r = a.rows.find((x) => x.t >= e.t) || a.last;
+      return { t: e.t, v: r.up / unit, kind: e.kind };
+    });
+    const upHost = $('#upChart');
+    upHost.setAttribute('aria-label', `Uptime chart. ${a.unexpected.length} unexpected and ${a.clean.length} clean restarts. Use the arrow keys to step through readings.`);
+    drawChart(upHost, {
+      height: 230, x0, x1,
+      y: yUp, yFmt: (v) => `${v}${inDays ? 'd' : 'h'}`,
+      series: [{ color: c1, area: true, segs: upSegs, at: (r) => r.up / unit }],
+      bands: a.bands, markers,
+      hover: a.rows,
+      aria: 'Uptime over the monitored period',
+      tip: (r) => [
+        { color: c1, value: dur(r.up), label: 'uptime' },
+        { value: r.cpu !== null ? `${r.cpu} °C` : 'n/a', label: 'CPU' },
+        { value: r.load !== null ? r.load.toFixed(2) : 'n/a', label: 'load' },
+        { value: r.mem !== null ? `${r.mem}%` : 'n/a', label: 'memory used' },
+      ],
+    });
+
+    // Temperatures
+    const cpuSegs = a.segs.map((s) => s.filter((r) => r.cpu !== null).map((r) => ({ t: r.t, v: r.cpu }))).filter((s) => s.length);
+    const diskRows = a.rows.filter((r) => r.diskMax);
+    const diskSegs = [];
+    let cur = null;
+    diskRows.forEach((r, i) => {
+      const p = diskRows[i - 1];
+      if (!p || p.boot !== r.boot || r.t - p.t > Math.max(45 * MIN, a.gapLimitS * 1000)) { cur = []; diskSegs.push(cur); }
+      cur.push({ t: r.t, v: r.diskMax.temp });
+    });
+    const temps = [...cpuSegs.flat(), ...diskSegs.flat()].map((p) => p.v);
+    const note = $('#tempNote');
+    const tHost = $('#tempChart');
+    if (!temps.length) {
+      tHost.replaceChildren();
+      tHost.hidden = true;
+      note.hidden = false;
+      note.textContent = 'No temperatures in this log yet. This unit may not report a CPU temperature, and drive temperatures appear after the first 10 minutes.';
+      return;
+    }
+    tHost.hidden = false;
+    const notes = [];
+    if (!cpuSegs.length) notes.push('This unit did not report a CPU temperature.');
+    if (!diskSegs.length) notes.push('No drive temperatures yet.');
+    note.hidden = !notes.length;
+    note.textContent = notes.join(' ');
+
+    const yT = niceScale(Math.min(...temps) - 3, Math.max(...temps) + 3, 4);
+    const diskAt = (t) => {
+      if (!diskRows.length) return null;
+      let lo = 0, hi = diskRows.length - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (diskRows[mid].t < t) lo = mid + 1; else hi = mid; }
+      if (lo > 0 && Math.abs(diskRows[lo - 1].t - t) < Math.abs(diskRows[lo].t - t)) lo--;
+      return Math.abs(diskRows[lo].t - t) <= 15 * MIN ? diskRows[lo].diskMax : null;
+    };
+    const series = [];
+    if (cpuSegs.length) series.push({ color: c1, segs: cpuSegs, endLabel: 'CPU', at: (r) => r.cpu });
+    if (diskSegs.length) series.push({ color: c2, segs: diskSegs, endLabel: 'Drive', at: (r) => { const d = diskAt(r.t); return d ? d.temp : null; } });
+    tHost.setAttribute('aria-label', 'Temperature chart. Use the arrow keys to step through readings.');
+    drawChart(tHost, {
+      height: 200, x0, x1, y: yT, yFmt: (v) => `${v}°`,
+      series, endLabels: true,
+      bands: a.bands,
+      hover: a.rows,
+      aria: 'CPU and hottest drive temperature over the monitored period',
+      tip: (r) => {
+        const d = diskAt(r.t);
+        return [
+          { color: c1, value: r.cpu !== null ? `${r.cpu} °C` : 'n/a', label: 'CPU' },
+          { color: c2, value: d ? `${d.temp} °C` : 'n/a', label: d ? `drive ${d.name}` : 'drive' },
+          { value: r.load !== null ? r.load.toFixed(2) : 'n/a', label: 'load' },
+        ];
+      },
+    });
+  }
+
+  // ---------- state ----------
+
+  let current = null; // { text, isExample, fileName, loadedAt }
+  let analysis = null;
+
+  function storeGet() { try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { return null; } }
+  function storeSet(v) { try { localStorage.setItem(STORE_KEY, JSON.stringify(v)); return true; } catch (e) { return false; } }
+
+  function render() {
+    if (!analysis) return;
+    renderVerdict(analysis, current.isExample);
+    renderTiles(analysis);
+    renderCharts(analysis);
+    renderEvents(analysis);
+    renderDays(analysis);
+    const src = $('#source');
+    src.replaceChildren();
+    if (current.isExample) {
+      src.append('Showing ', el('strong', { text: 'example data' }), '. Open your nasmon.csv to see your NAS.');
+    } else {
+      src.append('Showing ', el('strong', { text: current.fileName || 'nasmon.csv' }), `, last reading ${fmtFull(analysis.last.t)}`);
+      if (analysis.ageS > 30 * 60) src.append(` (${dur(analysis.ageS)} ago)`);
+    }
+    const tb = $('#toggleBtn');
+    const saved = storeGet();
+    if (!current.isExample) { tb.hidden = false; tb.textContent = 'Show example'; }
+    else if (saved && saved.text) { tb.hidden = false; tb.textContent = 'Show my log'; }
+    else tb.hidden = true;
+  }
+
+  function load(text, meta) {
+    const err = $('#error');
+    try {
+      const rows = parseCSV(text);
+      analysis = analyze(rows);
+      current = { text, ...meta };
+      err.hidden = true;
+      if (!meta.isExample) storeSet({ text, fileName: meta.fileName, loadedAt: Date.now() });
+      render();
+      return true;
+    } catch (e) {
+      err.textContent = e.message;
+      err.hidden = false;
+      return false;
+    }
+  }
+
+  function readFile(file) {
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = () => load(String(r.result), { isExample: false, fileName: file.name });
+    r.onerror = () => { const err = $('#error'); err.textContent = 'That file could not be read. Try downloading it from File Station again.'; err.hidden = false; };
+    r.readAsText(file);
+  }
+
+  $('#file').addEventListener('change', (e) => { readFile(e.target.files[0]); e.target.value = ''; });
+  $('#openBtn').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } });
+  $('#toggleBtn').addEventListener('click', () => {
+    if (current && !current.isExample) { load(makeExample(), { isExample: true }); return; }
+    const saved = storeGet();
+    if (saved && saved.text) load(saved.text, { isExample: false, fileName: saved.fileName });
+  });
+
+  // drag and drop anywhere
+  let dragDepth = 0;
+  const drop = $('#drop');
+  const hasFiles = (e) => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+  window.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; drop.hidden = false; });
+  window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+  window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) drop.hidden = true; });
+  window.addEventListener('drop', (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault(); dragDepth = 0; drop.hidden = true;
+    readFile(e.dataTransfer.files[0]);
+  });
+  // paste the CSV text
+  window.addEventListener('paste', (e) => {
+    const t = e.clipboardData && e.clipboardData.getData('text');
+    if (t && /^\s*epoch,/.test(t)) { e.preventDefault(); load(t, { isExample: false, fileName: 'pasted log' }); }
+  });
+
+  let resizeTimer = null;
+  const ro = new ResizeObserver(() => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (analysis) renderCharts(analysis); }, 120); });
+  ro.observe(document.querySelector('.wrap'));
+
+  const saved = storeGet();
+  if (!(saved && saved.text && load(saved.text, { isExample: false, fileName: saved.fileName }))) {
+    load(makeExample(), { isExample: true });
+  }
+})();
+</script>
