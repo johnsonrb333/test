@@ -4,7 +4,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-/* Layout: one column, read top to bottom like a service report - status lamp, readouts, uptime trace, temperatures, event log. */
+/* Layout: one column, read top to bottom like a service report - status lamp, readouts, uptime trace, temperatures, fans, event log. */
 :root {
   --bg: #f2f4f6;
   --surface: #ffffff;
@@ -17,6 +17,7 @@
   --on-accent: #ffffff;
   --series-1: #257de0;
   --series-2: #f47230;
+  --series-3: #00b894;
   --good: #0aac23;
   --good-ink: #006c10;
   --good-wash: #e6f5e8;
@@ -27,6 +28,7 @@
   --crit-ink: #b0262a;
   --crit-wash: #fbe8e8;
   --hatch: #cdd3da;
+  --stress: #6a4ce2;
   --font-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
@@ -43,6 +45,7 @@
     --on-accent: #08121e;
     --series-1: #338ced;
     --series-2: #e76624;
+    --series-3: #00a888;
     --good: #0aac23;
     --good-ink: #53c556;
     --good-wash: #12261a;
@@ -53,6 +56,7 @@
     --crit-ink: #f07a7b;
     --crit-wash: #2d1618;
     --hatch: #34404c;
+    --stress: #9887ef;
     color-scheme: dark;
   }
 }
@@ -68,6 +72,7 @@
   --on-accent: #08121e;
   --series-1: #338ced;
   --series-2: #e76624;
+  --series-3: #00a888;
   --good: #0aac23;
   --good-ink: #53c556;
   --good-wash: #12261a;
@@ -78,6 +83,7 @@
   --crit-ink: #f07a7b;
   --crit-wash: #2d1618;
   --hatch: #34404c;
+  --stress: #9887ef;
   color-scheme: dark;
 }
 
@@ -90,7 +96,7 @@ body {
   line-height: 1.5;
 }
 .wrap {
-  max-width: 1040px;
+  max-width: 1080px;
   margin: 0 auto;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -98,7 +104,7 @@ body {
   display: grid;
   gap: 20px;
 }
-h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 600; }
+h1, h2, h3, h4 { margin: 0; text-wrap: balance; font-weight: 600; }
 p { margin: 0; }
 
 /* Header */
@@ -123,7 +129,7 @@ h1 { font-size: 28px; line-height: 1.15; letter-spacing: -0.01em; }
 .btn:hover { border-color: var(--ink-2); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn.primary:hover { filter: brightness(1.08); }
-.btn:focus-visible, .chart:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn:focus-visible, .chart:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .source { font-size: 13px; color: var(--ink-2); text-align: right; }
 .source strong { color: var(--ink); font-weight: 500; }
 .error { font-size: 13px; color: var(--crit-ink); text-align: right; max-width: 46ch; }
@@ -153,8 +159,10 @@ h1 { font-size: 28px; line-height: 1.15; letter-spacing: -0.01em; }
 .verdict[data-state="wait"] { --lamp: var(--accent); --lamp-wash: var(--accent-wash); }
 .verdict-text { display: grid; gap: 8px; min-width: 0; }
 .verdict-tag { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.verdict-tag:empty { display: none; }
 .verdict h2 { font-size: 22px; line-height: 1.25; }
-.verdict p { color: var(--ink-2); max-width: 68ch; }
+.verdict-body { display: grid; gap: 6px; max-width: 72ch; }
+.verdict-body p { color: var(--ink-2); }
 .example-flag {
   font-family: var(--font-data); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
   padding: 3px 8px; border-radius: 999px; border: 1px dashed var(--ink-2); color: var(--ink-2);
@@ -174,13 +182,13 @@ h1 { font-size: 28px; line-height: 1.15; letter-spacing: -0.01em; }
 .chip.info { --chip-wash: var(--accent-wash); --chip-ink: var(--accent); }
 
 /* Readouts */
-.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .tile {
   background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
   padding: 14px 16px; display: grid; gap: 2px; align-content: start; min-width: 0;
 }
 .tile-label { font-size: 13px; color: var(--ink-2); }
-.tile-value { font-size: 26px; font-weight: 600; line-height: 1.2; display: flex; align-items: center; gap: 8px; }
+.tile-value { font-size: 24px; font-weight: 600; line-height: 1.25; display: flex; align-items: center; gap: 8px; }
 .tile-value .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .tile-sub { font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
 
@@ -192,7 +200,7 @@ h1 { font-size: 28px; line-height: 1.15; letter-spacing: -0.01em; }
 .card-head { display: flex; flex-wrap: wrap; gap: 6px 20px; justify-content: space-between; align-items: end; }
 .card-head > div { display: grid; gap: 2px; min-width: 0; }
 .card h3 { font-size: 17px; }
-.sub { font-size: 13px; color: var(--ink-2); }
+.sub { font-size: 13px; color: var(--ink-2); max-width: 70ch; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink-2); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend svg { flex: none; }
@@ -200,13 +208,14 @@ h1 { font-size: 28px; line-height: 1.15; letter-spacing: -0.01em; }
 .chart svg { display: block; width: 100%; overflow: visible; }
 .chart text { font-family: var(--font-data); font-size: 11px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
 .chart .end-label { fill: var(--ink); font-weight: 500; }
-.chart-note { font-size: 13px; color: var(--ink-2); }
+.chart-note { font-size: 14px; color: var(--ink-2); max-width: 72ch; }
+.fan-status { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
 .tip {
   position: absolute; top: 6px; z-index: 2; pointer-events: none;
   background: var(--surface); color: var(--ink);
   border: 1px solid var(--axis); border-radius: 8px;
   box-shadow: 0 6px 18px rgba(10, 20, 30, 0.14);
-  padding: 8px 10px; font-size: 13px; min-width: 150px; max-width: 240px;
+  padding: 8px 10px; font-size: 13px; min-width: 150px; max-width: 250px;
   display: grid; gap: 3px;
 }
 .tip-time { font-family: var(--font-data); font-size: 12px; color: var(--ink-2); }
@@ -222,15 +231,14 @@ th { text-align: left; font-weight: 500; font-size: 12px; color: var(--ink-2); p
 td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 tr:last-child td { border-bottom: 0; }
 td.when { font-family: var(--font-data); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-td.detail { color: var(--ink-2); min-width: 220px; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.detail { color: var(--ink-2); min-width: 240px; }
 
 /* Guide */
-.guide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.guide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; }
 .pattern { border-top: 2px solid var(--line); padding-top: 12px; display: grid; gap: 6px; align-content: start; }
-.pattern h4 { margin: 0; font-size: 15px; font-weight: 600; }
+.pattern h4 { font-size: 15px; }
 .pattern p { font-size: 14px; color: var(--ink-2); }
-.section-title { font-size: 17px; }
 
 .foot { font-size: 13px; color: var(--ink-2); display: grid; gap: 4px; }
 .foot code { font-family: var(--font-data); font-size: 12px; }
@@ -246,15 +254,17 @@ td.detail { color: var(--ink-2); min-width: 220px; }
   background: var(--surface); font-size: 18px; font-weight: 500; text-align: center;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
   .guide { grid-template-columns: 1fr; }
   .loader { justify-items: start; }
   .buttons { justify-content: flex-start; }
   .source, .error { text-align: left; }
   .verdict { padding: 18px; gap: 6px 14px; }
   h1 { font-size: 24px; }
-  .tile-value { font-size: 22px; }
+  .tile-value { font-size: 21px; }
   table.events thead { display: none; }
   table.events tr { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   table.events tr:last-child { border-bottom: 0; }
@@ -264,6 +274,15 @@ td.detail { color: var(--ink-2); min-width: 220px; }
   .lamp { transition: background-color 0.3s, box-shadow 0.3s; }
 }
 </style>
+
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <defs>
+    <pattern id="hatchKey" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="5" height="5" fill="var(--surface)"/>
+      <line x1="0" y1="0" x2="0" y2="5" stroke="var(--hatch)" stroke-width="2.5"/>
+    </pattern>
+  </defs>
+</svg>
 
 <div class="wrap">
   <header class="top">
@@ -293,7 +312,7 @@ td.detail { color: var(--ink-2); min-width: 220px; }
     <div class="verdict-text">
       <div class="verdict-tag" id="verdictTag"></div>
       <h2 id="verdictHead">Waiting for a log</h2>
-      <p id="verdictBody"></p>
+      <div class="verdict-body" id="verdictBody"></div>
     </div>
   </section>
 
@@ -308,7 +327,8 @@ td.detail { color: var(--ink-2); min-width: 220px; }
       <div class="legend" aria-label="Legend">
         <span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 11 6 6 11 1 6Z" fill="var(--crit)"/></svg>Unexpected restart</span>
         <span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="var(--ink-2)"/></svg>Clean restart</span>
-        <span><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><rect width="16" height="12" rx="2" fill="url(#hatchKey)"/><defs><pattern id="hatchKey" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="var(--surface)"/><line x1="0" y1="0" x2="0" y2="5" stroke="var(--hatch)" stroke-width="2.5"/></pattern></defs></svg>Off or not recording</span>
+        <span class="legend-stress"><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><rect width="16" height="12" rx="2" fill="var(--stress)" fill-opacity="0.12"/><rect width="16" height="3" rx="1" fill="var(--stress)"/></svg>Stress test</span>
+        <span><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><rect width="16" height="12" rx="2" fill="url(#hatchKey)"/></svg>Off or not recording</span>
       </div>
     </div>
     <div class="chart" id="upChart" tabindex="0"></div>
@@ -323,6 +343,7 @@ td.detail { color: var(--ink-2); min-width: 220px; }
       <div class="legend" aria-label="Legend">
         <span><svg width="14" height="4" viewBox="0 0 14 4" aria-hidden="true"><rect y="1" width="14" height="2" rx="1" fill="var(--series-1)"/></svg>CPU</span>
         <span><svg width="14" height="4" viewBox="0 0 14 4" aria-hidden="true"><rect y="1" width="14" height="2" rx="1" fill="var(--series-2)"/></svg>Hottest drive</span>
+        <span class="legend-stress"><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><rect width="16" height="12" rx="2" fill="var(--stress)" fill-opacity="0.12"/><rect width="16" height="3" rx="1" fill="var(--stress)"/></svg>Stress test</span>
       </div>
     </div>
     <div class="chart" id="tempChart" tabindex="0"></div>
@@ -330,7 +351,20 @@ td.detail { color: var(--ink-2); min-width: 220px; }
   </section>
 
   <section class="card">
-    <div class="card-head"><div><h3>Restarts and gaps</h3><p class="sub">Everything other than the routine once-a-minute readings.</p></div></div>
+    <div class="card-head">
+      <div>
+        <h3>Fans</h3>
+        <p class="sub" id="fanSub">Speed of the two rear fans, in revolutions per minute.</p>
+      </div>
+      <div class="legend" id="fanLegend" aria-label="Legend"></div>
+    </div>
+    <div class="chart" id="fanChart" tabindex="0"></div>
+    <div class="fan-status" id="fanStatus" hidden></div>
+    <p class="chart-note" id="fanNote" hidden></p>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><h3>Restarts, stress tests and alerts</h3><p class="sub">Everything other than the routine once-a-minute readings.</p></div></div>
     <div class="table-wrap">
       <table class="events">
         <thead><tr><th>When</th><th>What happened</th><th>Details</th></tr></thead>
@@ -343,26 +377,34 @@ td.detail { color: var(--ink-2); min-width: 220px; }
     <div class="card-head"><div><h3>Day by day</h3><p class="sub">The same readings as a table.</p></div></div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Day</th><th class="num">Hours recorded</th><th class="num">Unexpected</th><th class="num">Clean</th><th class="num">Peak CPU</th><th class="num">Peak drive</th></tr></thead>
+        <thead><tr><th>Day</th><th class="num">Hours recorded</th><th class="num">Under stress</th><th class="num">Unexpected</th><th class="num">Clean</th><th class="num">Peak CPU</th><th class="num">Peak drive</th><th class="num">Slowest fan</th></tr></thead>
         <tbody id="days"></tbody>
       </table>
     </div>
   </section>
 
   <section class="card">
-    <h3 class="section-title">Reading the result</h3>
+    <h3>Reading the result</h3>
     <div class="guide">
       <div class="pattern">
-        <h4>Only clean restarts</h4>
-        <p>Those are DSM updates, a power schedule or you. Nothing is wrong. Keep watching for a week or two.</p>
+        <h4>Only clean restarts, stress tests finish</h4>
+        <p>Restarts from DSM updates, a power schedule or you are fine. If it also gets through several stress tests, the hardware is holding up.</p>
       </div>
       <div class="pattern">
-        <h4>Unexpected restart, back within minutes</h4>
-        <p>It went down while running and came straight back. The RAM is the original Synology stick, so the power supply is the first suspect. The C2000 clock fault can also do this in its early stages.</p>
+        <h4>Went down during a stress test</h4>
+        <p>A crash under load points at the power supply first. If temperatures were climbing toward the limit before it went down, heat is the other suspect.</p>
+      </div>
+      <div class="pattern">
+        <h4>Unexpected restart while idle, back within minutes</h4>
+        <p>The RAM is the original Synology stick, so the power supply is still the first suspect. The C2000 clock fault can also do this in its early stages.</p>
       </div>
       <div class="pattern">
         <h4>Went down and stayed down</h4>
         <p>A long gap before the next boot means it didn't come back by itself. If the power LED was blinking blue and the drives didn't spin, that is the Atom C2000 clock fault, and the 100&nbsp;&Omega; resistor mod is the fix.</p>
+      </div>
+      <div class="pattern">
+        <h4>A fan stopped, or it ran hot at idle</h4>
+        <p>Check that both rear fans spin and are free of dust. Running hot with no load is the usual sign of a dead or clogged fan, even when the fan speed isn't reported.</p>
       </div>
       <div class="pattern">
         <h4>Readings stopped without a restart</h4>
@@ -387,6 +429,8 @@ td.detail { color: var(--ink-2); min-width: 220px; }
   const STORE_KEY = 'nasmon-csv-v1';
   const SVGNS = 'http://www.w3.org/2000/svg';
   const MIN = 60e3, HOUR = 3600e3, DAY = 86400e3;
+  const FAN_COLORS = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)'];
+  const STOPPED_RPM = 200;
 
   const fmtDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
   const fmtDayTick = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric' });
@@ -397,8 +441,8 @@ td.detail { color: var(--ink-2); min-width: 220px; }
   function dur(s) {
     s = Math.max(0, Math.round(s));
     const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
-    if (d) return `${d}d ${h}h`;
-    if (h) return `${h}h ${m}m`;
+    if (d) return h ? `${d}d ${h}h` : `${d}d`;
+    if (h) return m ? `${h}h ${m}m` : `${h}h`;
     if (m) return `${m} min`;
     return `${s} s`;
   }
@@ -412,6 +456,13 @@ td.detail { color: var(--ink-2); min-width: 220px; }
     return p(s, 'second');
   }
   const num = (s) => (s === undefined || s === null || String(s).trim() === '' || !isFinite(+s)) ? null : +s;
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const fanLabel = (name) => name.replace(/^fan(\d+)$/i, 'Fan $1').replace(/^system$/, 'System fans').replace(/^cpu$/, 'CPU fan');
+  const percentile = (arr, p) => {
+    if (!arr.length) return null;
+    const s = arr.slice().sort((a, b) => a - b);
+    return s[Math.min(s.length - 1, Math.floor(p * s.length))];
+  };
 
   // ---------- parsing ----------
 
@@ -424,25 +475,35 @@ td.detail { color: var(--ink-2); min-width: 220px; }
     });
     return o;
   }
-  function parseDisks(s) {
+  function splitPairs(s) {
     if (!s) return [];
     return String(s).split(';').map((p) => {
       const i = p.lastIndexOf(':');
-      return { name: p.slice(0, i), temp: num(p.slice(i + 1)) };
-    }).filter((d) => d.name && d.temp !== null);
+      return i > 0 ? { name: p.slice(0, i), val: p.slice(i + 1) } : null;
+    }).filter(Boolean);
+  }
+  function parseDisks(s) {
+    return splitPairs(s).map((p) => ({ name: p.name, temp: num(p.val) })).filter((d) => d.temp !== null);
+  }
+  function parseFans(s) {
+    const rpm = [], status = [];
+    splitPairs(s).forEach((p) => {
+      if (/^\d+$/.test(p.val)) rpm.push({ name: p.name, rpm: +p.val });
+      else if (p.val === 'ok' || p.val === 'failed') status.push({ name: p.name, status: p.val });
+    });
+    return { rpm, status };
   }
 
   function parseCSV(text) {
     const lines = String(text).split(/\r?\n/);
     const header = (lines[0] || '').split(',').map((h) => h.trim());
     const col = (n) => header.indexOf(n);
-    const need = ['epoch', 'type', 'boot_id', 'uptime_s'];
-    if (need.some((n) => col(n) < 0)) {
+    if (['epoch', 'type', 'boot_id', 'uptime_s'].some((n) => col(n) < 0)) {
       throw new Error('This file does not look like nasmon.csv. Its first line should start with "epoch,time,type,boot_id".');
     }
     const c = {
       epoch: col('epoch'), type: col('type'), boot: col('boot_id'), up: col('uptime_s'),
-      load: col('load1'), cpu: col('cpu_c'), mem: col('mem_pct'), disk: col('disk_c'), note: col('note'),
+      load: col('load1'), cpu: col('cpu_c'), mem: col('mem_pct'), disk: col('disk_c'), note: col('note'), fan: col('fan'),
     };
     const rows = [];
     for (let i = 1; i < lines.length; i++) {
@@ -453,6 +514,7 @@ td.detail { color: var(--ink-2); min-width: 220px; }
       const epoch = num(f[c.epoch]);
       if (epoch === null) continue;
       const disks = c.disk >= 0 ? parseDisks(f[c.disk]) : [];
+      const fans = c.fan >= 0 ? parseFans(f[c.fan]) : { rpm: [], status: [] };
       rows.push({
         t: epoch * 1000,
         type: f[c.type],
@@ -463,7 +525,11 @@ td.detail { color: var(--ink-2); min-width: 220px; }
         mem: c.mem >= 0 ? num(f[c.mem]) : null,
         disks,
         diskMax: disks.length ? disks.reduce((a, d) => (d.temp > a.temp ? d : a)) : null,
+        fanRpm: fans.rpm,
+        fanStatus: fans.status,
         note: c.note >= 0 ? parseNote(f[c.note]) : {},
+        stress: false,
+        cooling: false,
       });
     }
     if (!rows.length) throw new Error('The file has a header but no readings yet. Give the monitor a few minutes and download it again.');
@@ -473,7 +539,20 @@ td.detail { color: var(--ink-2); min-width: 220px; }
 
   // ---------- analysis ----------
 
+  // Group flagged rows into episodes, joining readings less than `join` ms apart.
+  function episodes(rows, flag, join) {
+    const out = [];
+    let cur = null;
+    rows.forEach((r) => {
+      if (!flag(r)) return;
+      if (cur && r.t - cur.to <= join) { cur.to = r.t; cur.rows.push(r); }
+      else { cur = { from: r.t, to: r.t, rows: [r] }; out.push(cur); }
+    });
+    return out;
+  }
+
   function analyze(rows) {
+    const first = rows[0], last = rows[rows.length - 1];
     const diffs = [];
     for (let i = 1; i < rows.length; i++) {
       if (rows[i].type === 'hb' && rows[i].boot === rows[i - 1].boot) diffs.push(rows[i].up - rows[i - 1].up);
@@ -482,11 +561,42 @@ td.detail { color: var(--ink-2); min-width: 220px; }
     const intervalS = diffs.length ? Math.max(1, diffs[diffs.length >> 1]) : 60;
     const gapLimitS = Math.max(intervalS * 5, 300);
 
+    // Stress test runs.
+    const stress = [];
+    let open = null;
+    rows.forEach((r, i) => {
+      if (open && r.boot !== open.boot) { stress.push({ ...open, to: rows[i - 1].t, end: 'interrupted' }); open = null; }
+      if (r.type === 'stress_on') {
+        if (open) stress.push({ ...open, to: r.t, end: 'unknown' });
+        open = { from: r.t, boot: r.boot, planned: num(r.note.planned_s) };
+      } else if (r.type === 'stress_off' && open) {
+        stress.push({ ...open, to: r.t, end: r.note.reason || 'done', note: r.note });
+        open = null;
+      }
+    });
+    if (open) stress.push({ ...open, to: last.t, end: 'running' });
+    let si = 0;
+    rows.forEach((r) => {
+      while (si < stress.length && stress[si].to + 30 * MIN < r.t) si++;
+      for (let k = si; k < stress.length && stress[k].from <= r.t; k++) {
+        if (r.t <= stress[k].to) r.stress = true;
+        else if (r.t <= stress[k].to + 30 * MIN) r.cooling = true;
+      }
+    });
+    stress.forEach((s) => {
+      const inside = rows.filter((r) => r.t >= s.from && r.t <= s.to);
+      s.cpu = Math.max(-Infinity, ...inside.filter((r) => r.cpu !== null).map((r) => r.cpu));
+      s.disk = Math.max(-Infinity, ...inside.filter((r) => r.diskMax).map((r) => r.diskMax.temp));
+      s.fan = Math.max(-Infinity, ...inside.flatMap((r) => r.fanRpm.map((f) => f.rpm)));
+      s.load = Math.max(-Infinity, ...inside.filter((r) => r.load !== null).map((r) => r.load));
+      ['cpu', 'disk', 'fan', 'load'].forEach((k) => { if (!isFinite(s[k])) s[k] = null; });
+    });
+
+    // Restarts, stalls and gaps.
     const events = [];
     const bands = [];
     const segs = [];
     let seg = null;
-
     rows.forEach((r, i) => {
       const p = rows[i - 1];
       const sameBoot = p && p.boot === r.boot;
@@ -497,30 +607,73 @@ td.detail { color: var(--ink-2); min-width: 220px; }
       if (r.type === 'boot') {
         const n = r.note;
         if (n.prev === 'first_run' || !p) {
-          events.push({ t: r.t, kind: 'first' });
+          events.push({ t: r.t, kind: 'first', cpuSrc: n.cpu_src, fanSrc: n.fan_src });
         } else if (n.prev === 'clean' || n.prev === 'unexpected') {
           const went = num(n.went_down) !== null ? num(n.went_down) * 1000 : p.t;
           const bootT = num(n.boot_epoch) !== null ? num(n.boot_epoch) * 1000 : r.t - r.up * 1000;
           const downS = num(n.down_s) !== null ? num(n.down_s) : Math.max(0, (bootT - went) / 1000);
           const prevUpS = num(n.prev_up_s) !== null ? num(n.prev_up_s) : p.up;
-          events.push({ t: r.t, kind: n.prev, wentDown: went, bootT, downS, prevUpS });
-          bands.push({ from: p.t, to: r.t, kind: n.prev, downS });
+          const st = stress.find((s) => s.end === 'interrupted' && s.boot === p.boot);
+          events.push({ t: r.t, kind: n.prev, wentDown: went, bootT, downS, prevUpS, stress: st || null });
+          bands.push({ from: p.t, to: r.t, kind: n.prev });
         }
       } else if (r.type === 'start' && sameBoot && upGap > gapLimitS) {
         events.push({ t: r.t, kind: 'monitor', gapS: upGap });
-        bands.push({ from: p.t, to: r.t, kind: 'monitor', downS: upGap });
+        bands.push({ from: p.t, to: r.t, kind: 'monitor' });
       } else if (sameBoot && upGap > gapLimitS) {
         events.push({ t: p.t, kind: 'stall', gapS: upGap, to: r.t });
-        bands.push({ from: p.t, to: r.t, kind: 'stall', downS: upGap });
+        bands.push({ from: p.t, to: r.t, kind: 'stall' });
       } else if (!sameBoot && p && r.type !== 'boot') {
-        // A new boot without a boot line (monitor started late). Treat the change of boot as a restart of unknown kind.
         const clean = rows.some((x) => x.type === 'shutdown' && x.boot === p.boot);
-        events.push({ t: r.t, kind: clean ? 'clean' : 'unexpected', wentDown: p.t, bootT: r.t - r.up * 1000, downS: Math.max(0, (r.t - r.up * 1000 - p.t) / 1000), prevUpS: p.up });
+        const st = stress.find((s) => s.end === 'interrupted' && s.boot === p.boot);
+        events.push({ t: r.t, kind: clean ? 'clean' : 'unexpected', wentDown: p.t, bootT: r.t - r.up * 1000, downS: Math.max(0, (r.t - r.up * 1000 - p.t) / 1000), prevUpS: p.up, stress: st || null });
         bands.push({ from: p.t, to: r.t, kind: clean ? 'clean' : 'unexpected' });
       }
     });
+    stress.forEach((s) => events.push({ t: s.from, kind: 'stress', run: s }));
 
-    const first = rows[0], last = rows[rows.length - 1];
+    // Fans.
+    const fanNames = [];
+    rows.forEach((r) => r.fanRpm.forEach((f) => { if (!fanNames.includes(f.name)) fanNames.push(f.name); }));
+    const hasStatus = rows.some((r) => r.fanStatus.length);
+    const fanMode = fanNames.length ? 'rpm' : hasStatus ? 'status' : 'none';
+    const fanStops = [];
+    fanNames.forEach((name) => {
+      episodes(rows, (r) => r.fanRpm.some((f) => f.name === name && f.rpm < STOPPED_RPM), 5 * MIN).forEach((e) => {
+        const cpu = e.rows.filter((r) => r.cpu !== null).map((r) => r.cpu);
+        fanStops.push({ ...e, name, minRpm: Math.min(...e.rows.map((r) => r.fanRpm.find((f) => f.name === name).rpm)), cpu: cpu.length ? Math.max(...cpu) : null });
+      });
+    });
+    const fanFails = episodes(rows, (r) => r.fanStatus.some((f) => f.status === 'failed'), 5 * MIN).map((e) => ({
+      ...e, names: [...new Set(e.rows.flatMap((r) => r.fanStatus.filter((f) => f.status === 'failed').map((f) => f.name)))],
+    }));
+    const fanAlerts = rows.filter((r) => r.type === 'fan_alert').map((r) => ({ t: r.t, msg: String(r.note.msg || '').replace(/_+/g, ' ').trim() }));
+    fanStops.forEach((e) => events.push({ t: e.from, kind: 'fanstop', ep: e }));
+    fanFails.forEach((e) => events.push({ t: e.from, kind: 'fanfail', ep: e }));
+    fanAlerts.forEach((e) => events.push({ t: e.t, kind: 'fanalert', msg: e.msg }));
+    let fanMin = null, fanMax = null;
+    rows.forEach((r) => r.fanRpm.forEach((f) => {
+      if (!fanMin || f.rpm < fanMin.rpm) fanMin = { rpm: f.rpm, name: f.name, t: r.t };
+      if (!fanMax || f.rpm > fanMax.rpm) fanMax = { rpm: f.rpm, name: f.name, t: r.t };
+    }));
+
+    // Hot at idle: well above this unit's normal idle temperature with almost no load.
+    const idle = (r) => r.load !== null && r.load < 1 && !r.stress && !r.cooling;
+    const idleCpu = rows.filter((r) => idle(r) && r.cpu !== null).map((r) => r.cpu);
+    const idleDisk = rows.filter((r) => idle(r) && r.diskMax).map((r) => r.diskMax.temp);
+    const baseCpu = idleCpu.length >= 30 ? percentile(idleCpu, 0.25) : null;
+    const baseDisk = idleDisk.length >= 6 ? percentile(idleDisk, 0.25) : null;
+    const thrCpu = baseCpu !== null ? Math.min(baseCpu + 15, 75) : 75;
+    const thrDisk = baseDisk !== null ? Math.min(baseDisk + 10, 50) : 50;
+    const hotIdle = episodes(rows, (r) => idle(r) && ((r.cpu !== null && r.cpu >= thrCpu) || (r.diskMax && r.diskMax.temp >= thrDisk)), 15 * MIN)
+      .filter((e) => e.to - e.from >= 10 * MIN || e.rows.length >= 3)
+      .map((e) => {
+        const cpu = e.rows.filter((r) => r.cpu !== null).map((r) => r.cpu);
+        const disk = e.rows.filter((r) => r.diskMax).map((r) => r.diskMax.temp);
+        return { ...e, cpu: cpu.length ? Math.max(...cpu) : null, disk: disk.length ? Math.max(...disk) : null };
+      });
+    hotIdle.forEach((e) => events.push({ t: e.from, kind: 'hotidle', ep: e }));
+
     let cpuPeak = null, diskPeak = null, longestUp = 0;
     const byBoot = new Map();
     rows.forEach((r) => {
@@ -529,15 +682,19 @@ td.detail { color: var(--ink-2); min-width: 220px; }
       byBoot.set(r.boot, Math.max(byBoot.get(r.boot) || 0, r.up));
     });
     byBoot.forEach((v) => { longestUp = Math.max(longestUp, v); });
+    events.sort((x, y) => x.t - y.t);
 
     return {
-      rows, segs, events, bands, intervalS, gapLimitS,
+      rows, segs, events, bands, stress, intervalS, gapLimitS,
       first, last,
       spanS: (last.t - first.t) / 1000,
       unexpected: events.filter((e) => e.kind === 'unexpected'),
       clean: events.filter((e) => e.kind === 'clean'),
       stalls: events.filter((e) => e.kind === 'stall'),
       cpuPeak, diskPeak, longestUp,
+      fanNames, fanMode, fanStops, fanFails, fanAlerts, fanMin, fanMax,
+      hotIdle, baseCpu, baseDisk, thrCpu, thrDisk,
+      stressTotalS: stress.reduce((a, s) => a + (s.to - s.from) / 1000, 0),
       currentUp: last.type === 'shutdown' ? null : last.up,
       endedWithShutdown: last.type === 'shutdown',
       ageS: (Date.now() - last.t) / 1000,
@@ -547,13 +704,12 @@ td.detail { color: var(--ink-2); min-width: 220px; }
   // ---------- example data ----------
 
   function makeExample() {
-    const rows = [];
     const step = 60;
     const now = Math.floor(Date.now() / 60000) * 60 - 120;
     const start = now - Math.round(6.25 * 86400);
     const d0 = new Date(start * 1000);
-    const at = (dayOffset, h, m) => {
-      const d = new Date(d0); d.setDate(d.getDate() + dayOffset); d.setHours(h, m, 0, 0);
+    const at = (day, h, m) => {
+      const d = new Date(d0); d.setDate(d.getDate() + day); d.setHours(h, m, 0, 0);
       return Math.floor(d.getTime() / 1000);
     };
     const cleanDown = at(2, 3, 4);
@@ -563,39 +719,53 @@ td.detail { color: var(--ink-2); min-width: 220px; }
       { id: 'e3b4415f', from: cleanDown + 330, to: crash, bootEpoch: cleanDown + 240 },
       { id: '51d0c8e7', from: crash + 210, to: now, bootEpoch: crash + 95 },
     ];
+    const bootOf = (e) => boots.find((b) => e >= b.from && e <= b.to);
+    const windows = [];
+    for (let d = 0; d <= 6; d++) windows.push({ from: at(d, 1, 0), to: at(d, 3, 0) });
+    windows.push({ from: at(4, 21, 0), to: at(4, 23, 0) });
+    const runs = windows.map((w) => ({ ...w, boot: bootOf(w.from) })).filter((w) => w.boot)
+      .map((w) => ({ ...w, end: Math.min(w.to, w.boot.to), done: w.to <= w.boot.to }));
+    const runAt = (e, b) => runs.find((w) => w.boot === b && e >= w.from && e < w.end);
+
     let seed = 7;
     const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     const iso = (e) => new Date(e * 1000).toISOString().replace(/\.\d+Z$/, '+0000');
-    const line = (e, type, b, extra) => {
-      const hour = new Date(e * 1000).getHours() + new Date(e * 1000).getMinutes() / 60;
+    const line = (e, type, b, note, withDisk) => {
+      const dt = new Date(e * 1000);
+      const hour = dt.getHours() + dt.getMinutes() / 60;
       const daily = Math.sin(((hour - 9) / 24) * 2 * Math.PI);
-      const busy = (hour > 1 && hour < 2.5) ? 1.6 : 0;
-      const load = Math.max(0.02, 0.25 + busy + rand() * 0.35);
-      const cpu = Math.round(47 + 3 * daily + busy * 5 + rand() * 2.5);
-      const mem = Math.round(58 + busy * 6 + rand() * 4);
-      const disk = extra.disk ? `sda:${Math.round(34 + 2 * daily + busy * 2 + rand())}` : '';
-      return [e, iso(e), type, b.id, e - b.bootEpoch, load.toFixed(2), cpu, mem, disk, extra.note || ''].join(',');
+      const w = runAt(e, b);
+      let burst = 0, heat = 0;
+      if (w) { burst = (e - w.from) % 720 < 600 ? 1 : 0; heat = Math.min(1, (e - w.from) / 1200); }
+      const load = burst ? 4.6 + rand() * 0.8 : 0.2 + rand() * 0.3;
+      const cpu = Math.round(46 + 3 * daily + (w ? (burst ? 19 : 12) * heat : 0) + rand() * 2);
+      const disk = withDisk ? `sda:${Math.round(34 + 2 * daily + (w ? 7 * heat : 0) + rand())}` : '';
+      const rpm = (base) => Math.round(base + Math.max(0, cpu - 45) * 28 + (rand() - 0.5) * 40);
+      const mem = Math.round(56 + (burst ? 9 : 0) + rand() * 4);
+      return [e, iso(e), type, b.id, e - b.bootEpoch, load.toFixed(2), cpu, mem, disk, note || '', `fan1:${rpm(1080)};fan2:${rpm(1050)}`];
     };
-    const out = ['epoch,time,type,boot_id,uptime_s,load1,cpu_c,mem_pct,disk_c,note'];
-    let prev = null;
+    const out = [];
+    let prevLast = null;
     boots.forEach((b, bi) => {
       let note;
-      if (bi === 0) note = 'prev=first_run cpu_src=sysfs';
+      if (bi === 0) note = 'prev=first_run cpu_src=sysfs fan_src=sysfs';
       else {
         const kind = bi === 1 ? 'clean' : 'unexpected';
-        note = `prev=${kind} went_down=${prev.lastE} down_s=${b.bootEpoch - prev.lastE} prev_up_s=${prev.lastE - prev.bootEpoch} boot_epoch=${b.bootEpoch} cpu_src=sysfs`;
+        note = `prev=${kind} went_down=${prevLast.e} down_s=${b.bootEpoch - prevLast.e} prev_up_s=${prevLast.e - prevLast.bootEpoch} boot_epoch=${b.bootEpoch} cpu_src=sysfs fan_src=sysfs`;
       }
-      out.push(line(b.from, 'boot', b, { note, disk: true }));
-      let n = 0, e = b.from;
-      for (e = b.from + step; e <= b.to; e += step) {
-        n++;
-        out.push(line(e, 'hb', b, { disk: n % 10 === 0 }));
-      }
+      out.push(line(b.from, 'boot', b, note, true));
+      let n = 0, e;
+      for (e = b.from + step; e <= b.to; e += step) { n++; out.push(line(e, 'hb', b, '', n % 10 === 0)); }
       const lastE = e - step;
-      if (bi === 0) out.push(line(lastE + 20, 'shutdown', b, { note: 'clean' }));
-      prev = { lastE: bi === 0 ? lastE + 20 : lastE, bootEpoch: b.bootEpoch };
+      if (bi === 0) { out.push(line(lastE + 20, 'shutdown', b, 'clean', false)); prevLast = { e: lastE + 20, bootEpoch: b.bootEpoch }; }
+      else prevLast = { e: lastE, bootEpoch: b.bootEpoch };
     });
-    return out.join('\n') + '\n';
+    runs.forEach((w) => {
+      out.push(line(w.from, 'stress_on', w.boot, 'planned_s=7200 cpu_workers=4 disk_mb=4096 burst_s=600 pause_s=120 max_cpu=90 max_disk=55', false));
+      if (w.done) out.push(line(w.to, 'stress_off', w.boot, 'reason=done ran_s=7200', false));
+    });
+    out.sort((x, y) => x[0] - y[0]);
+    return 'epoch,time,type,boot_id,uptime_s,load1,cpu_c,mem_pct,disk_c,note,fan\n' + out.map((r) => r.join(',')).join('\n') + '\n';
   }
 
   // ---------- small DOM helpers ----------
@@ -629,26 +799,72 @@ td.detail { color: var(--ink-2); min-width: 220px; }
 
   // ---------- verdict, tiles, tables ----------
 
+  function restartSentence(e) {
+    if (e.stress) {
+      const minsIn = dur((e.wentDown - e.stress.from) / 1000);
+      const back = e.downS >= 15 * 60 ? `stayed off for ${durLong(e.downS)}` : `booted again ${dur(e.downS)} later`;
+      const heat = e.stress.cpu !== null
+        ? (e.stress.cpu >= 80 ? ` The CPU had reached ${e.stress.cpu} °C, so heat may be involved.` : ` The CPU peaked at ${e.stress.cpu} °C in that run, so heat is unlikely.`)
+        : '';
+      return `On ${fmtFull(e.wentDown)} it went down ${minsIn} into a stress test and ${back}. Going down under load points at the power supply first.${heat}`;
+    }
+    if (e.downS >= 15 * 60) {
+      return `After going down on ${fmtFull(e.wentDown)} it stayed off for ${durLong(e.downS)}. If you didn't switch it off yourself, it didn't come back by itself, which is the pattern of the Atom C2000 clock fault.`;
+    }
+    return `On ${fmtFull(e.t)} it went down while it wasn't under a stress test and booted again ${dur(e.downS)} later. With the original RAM in it, the power supply is the first suspect. The C2000 clock fault can also do this early on.`;
+  }
+
+  function fanSentence(a) {
+    if (a.fanStops.length) {
+      const e = a.fanStops[a.fanStops.length - 1];
+      return `${fanLabel(e.name)} dropped to ${fmtInt.format(e.minRpm)} rpm on ${fmtFull(e.from)}${e.to > e.from ? ` for ${dur((e.to - e.from) / 1000 + a.intervalS)}` : ''}. Check that it spins freely and isn't clogged with dust.`;
+    }
+    if (a.fanFails.length) {
+      const e = a.fanFails[a.fanFails.length - 1];
+      return `DSM reported a fan failure on ${fmtFull(e.from)}. Check that both rear fans spin.`;
+    }
+    if (a.fanAlerts.length) {
+      return `DSM logged ${plural(a.fanAlerts.length, 'fan alert')}, the latest on ${fmtFull(a.fanAlerts[a.fanAlerts.length - 1].t)}. Check that both rear fans spin.`;
+    }
+    return '';
+  }
+
   function renderVerdict(a, isExample) {
     const v = $('#verdict'), tag = $('#verdictTag');
     tag.replaceChildren();
     if (isExample) tag.append(el('span', { class: 'example-flag', text: 'Example data, not from your NAS' }));
     const span = durLong(a.spanS);
-    const long = a.unexpected.filter((e) => e.downS >= 15 * 60);
-    let state, head, body = [];
+    const fanProblem = a.fanStops.length + a.fanFails.length + a.fanAlerts.length > 0;
+    const tooHot = a.stress.filter((s) => s.end === 'too_hot');
+    const done = a.stress.filter((s) => s.end === 'done');
+    let state, head;
+    const body = [];
 
     if (a.unexpected.length) {
       state = 'bad';
       const n = a.unexpected.length;
-      head = `${n} unexpected restart${n === 1 ? '' : 's'} in ${span}`;
-      const quick = a.unexpected.filter((e) => e.downS < 15 * 60);
-      if (quick.length) {
-        const e = quick[quick.length - 1];
-        body.push(`${quick.length === 1 ? 'On ' + fmtFull(e.t) + ' it' : 'It'} went down while running and booted again ${dur(e.downS)} later. The RAM is the original Synology stick, so the power supply is the first suspect. The C2000 clock fault can also do this early on.`);
+      const inStress = a.unexpected.filter((e) => e.stress).length;
+      head = `${plural(n, 'unexpected restart')} in ${span}`;
+      if (inStress) head += inStress === n ? `, ${n === 1 ? 'during a stress test' : 'all during stress tests'}` : `, ${inStress} during stress tests`;
+      body.push(restartSentence(a.unexpected[n - 1]));
+      if (fanProblem) body.push(fanSentence(a));
+    } else if (fanProblem) {
+      state = 'bad';
+      head = a.fanStops.length ? `${fanLabel(a.fanStops[a.fanStops.length - 1].name)} stopped` : a.fanFails.length ? 'DSM reported a fan failure' : 'DSM logged a fan problem';
+      body.push(fanSentence(a));
+      body.push('A stopped fan lets the NAS overheat. DSM may beep and shut it down to protect it.');
+    } else if (tooHot.length || a.hotIdle.length) {
+      state = 'warn';
+      if (tooHot.length) {
+        const s = tooHot[tooHot.length - 1];
+        head = 'A stress test stopped because it got too hot';
+        body.push(`On ${fmtFull(s.to)} the test hit its safety limit (${s.note && s.note.cpu_c ? 'CPU ' + s.note.cpu_c + ' °C' : s.note && s.note.disk_c ? 'drive ' + s.note.disk_c + ' °C' : 'temperature limit'}). Clean the fans and vents before testing again.`);
+      } else {
+        head = `It ran hot with no load ${a.hotIdle.length === 1 ? 'once' : a.hotIdle.length + ' times'}`;
       }
-      if (long.length) {
-        const e = long[long.length - 1];
-        body.push(`After going down on ${fmtFull(e.wentDown)} it stayed off for ${durLong(e.downS)}. If you didn't switch it off yourself, it didn't come back by itself, which is the pattern of the Atom C2000 clock fault.`);
+      if (a.hotIdle.length) {
+        const e = a.hotIdle[a.hotIdle.length - 1];
+        body.push(`On ${fmtFull(e.from)} it reached ${e.cpu !== null ? 'CPU ' + e.cpu + ' °C' : ''}${e.cpu !== null && e.disk !== null ? ' and ' : ''}${e.disk !== null ? 'drive ' + e.disk + ' °C' : ''} while it was barely working. That usually means a fan has slowed or stopped, or the vents are blocked.`);
       }
     } else if (a.stalls.length) {
       state = 'warn';
@@ -658,22 +874,22 @@ td.detail { color: var(--ink-2); min-width: 220px; }
     } else if (a.spanS < DAY / 1000) {
       state = 'wait';
       head = `Watching for ${span} so far`;
-      body.push('No unexpected restarts yet, but it is too early to tell. Leave it running for at least a week, with a few full shutdowns and cold starts along the way.');
-    } else if (a.spanS < 7 * DAY / 1000) {
-      state = 'good';
-      head = `No unexpected restarts in ${span}`;
-      body.push('So far so good. Give it at least a week, including a few full shutdowns and cold starts, before you trust it with real data.');
+      body.push('No unexpected restarts yet, but it is too early to tell. Leave it running for at least a week, with a few stress tests and cold starts along the way.');
     } else {
       state = 'good';
       head = `No unexpected restarts in ${span}`;
-      body.push("That's a good sign. The seller's restarts may have come from their drives. Keep a backup anyway: every unit of this model has the C2000 flaw, and the hardware is about ten years old.");
+      if (a.spanS < 7 * DAY / 1000) body.push('So far so good. Give it at least a week, with a few stress tests and cold starts, before you trust it with real data.');
+      else body.push("That's a good sign. The seller's restarts may have come from their drives. Keep a backup anyway: every unit of this model has the C2000 flaw, and the hardware is about ten years old.");
     }
-    if (a.cpuPeak && a.cpuPeak.v >= 80) body.push(`The CPU reached ${a.cpuPeak.v} °C. Clean the fans and vents.`);
-    if (a.diskPeak && a.diskPeak.v >= 50) body.push(`A drive reached ${a.diskPeak.v} °C, which is hot for a hard drive. Check the rear fans.`);
+    if (state === 'good' || state === 'wait') {
+      if (done.length) body.push(`It got through ${plural(done.length, 'stress test')} (${dur(a.stressTotalS)} under load)${done.some((s) => s.cpu !== null) ? `, with the CPU peaking at ${Math.max(...done.map((s) => s.cpu ?? 0))} °C` : ''}.`);
+      else if (!a.stress.length) body.push('No stress test yet. Run one to see how it holds up under load.');
+    }
+    if (a.cpuPeak && a.cpuPeak.v >= 80 && state !== 'warn') body.push(`The CPU reached ${a.cpuPeak.v} °C at its hottest.`);
 
     v.dataset.state = state;
     $('#verdictHead').textContent = head;
-    $('#verdictBody').textContent = body.join(' ');
+    $('#verdictBody').replaceChildren(...body.filter(Boolean).map((t) => el('p', { text: t })));
   }
 
   function tile(label, value, sub, dotVar) {
@@ -684,37 +900,115 @@ td.detail { color: var(--ink-2); min-width: 220px; }
   }
 
   function renderTiles(a) {
-    const t = $('#tiles');
-    t.replaceChildren(
+    const inStress = a.unexpected.filter((e) => e.stress).length;
+    const crashed = a.stress.filter((s) => s.end === 'interrupted').length;
+    const hot = a.stress.filter((s) => s.end === 'too_hot').length;
+
+    let fanValue, fanSub, fanDot;
+    const lastRpm = [...a.rows].reverse().find((r) => r.fanRpm.length);
+    const lastStatus = [...a.rows].reverse().find((r) => r.fanStatus.length);
+    const alerts = a.fanAlerts.length ? `${plural(a.fanAlerts.length, 'DSM fan alert')}` : '';
+    if (a.fanMode === 'rpm') {
+      const avg = Math.round(lastRpm.fanRpm.reduce((s, f) => s + f.rpm, 0) / lastRpm.fanRpm.length);
+      fanValue = `${fmtInt.format(avg)} rpm`;
+      fanDot = a.fanStops.length ? '--crit' : '--good';
+      fanSub = a.fanStops.length ? `stopped ${plural(a.fanStops.length, 'time')}` : `lowest ${fmtInt.format(a.fanMin.rpm)} rpm, never stopped`;
+      if (alerts) fanSub += `, ${alerts}`;
+    } else if (a.fanMode === 'status') {
+      const failedNow = lastStatus.fanStatus.some((f) => f.status === 'failed');
+      fanValue = failedNow ? 'Failed' : 'Normal';
+      fanDot = a.fanFails.length ? '--crit' : '--good';
+      fanSub = a.fanFails.length ? `failed ${plural(a.fanFails.length, 'time')} (DSM status)` : 'normal in every reading (DSM status)';
+      if (alerts) fanSub += `, ${alerts}`;
+    } else {
+      fanValue = 'Not reported';
+      fanDot = a.fanAlerts.length ? '--crit' : null;
+      fanSub = alerts || 'no fan alerts from DSM';
+    }
+
+    $('#tiles').replaceChildren(
       tile('Watched for', dur(a.spanS), 'since ' + fmtFull(a.first.t)),
       tile('Unexpected restarts', String(a.unexpected.length),
-        `and ${a.clean.length} clean restart${a.clean.length === 1 ? '' : 's'}`,
+        (inStress ? `${inStress} during stress tests, ` : '') + `${plural(a.clean.length, 'clean restart')}`,
         a.unexpected.length ? '--crit' : '--good'),
       tile('Longest time up', dur(a.longestUp),
         a.currentUp !== null ? 'up now for ' + dur(a.currentUp) : 'log ends with a clean shutdown'),
+      tile('Stress tests', a.stress.length ? String(a.stress.length) : 'None yet',
+        a.stress.length ? `${dur(a.stressTotalS)} under load${crashed ? `, ${crashed} ended in a crash` : ''}${hot ? `, ${hot} too hot` : ''}` : 'run: nasmon.sh stress 2h',
+        a.stress.length ? (crashed ? '--crit' : hot ? '--warn' : '--good') : null),
       tile('Peak CPU', a.cpuPeak ? `${a.cpuPeak.v} °C` : 'n/a',
         a.cpuPeak ? fmtFull(a.cpuPeak.t) : 'this unit does not report it'),
       tile('Peak drive', a.diskPeak ? `${a.diskPeak.v} °C` : 'n/a',
         a.diskPeak ? `${a.diskPeak.name}, ${fmtFull(a.diskPeak.t)}` : 'no drive readings yet'),
-      tile('Readings', fmtInt.format(a.rows.length), `one every ${a.intervalS} s`),
+      tile('Fans', fanValue, fanSub, fanDot),
+      tile('Hot at idle', a.hotIdle.length ? plural(a.hotIdle.length, 'time') : 'No',
+        a.baseCpu !== null ? `idle CPU is usually about ${a.baseCpu} °C` : 'needs a few hours of readings',
+        a.hotIdle.length ? '--warn' : (a.baseCpu !== null || a.baseDisk !== null ? '--good' : null)),
     );
   }
+
+  const STRESS_END = {
+    done: ['info', 'Stress test', 'Finished as planned.'],
+    stopped: ['neutral', 'Stress test, stopped early', 'Stopped by hand before the planned end.'],
+    shutdown: ['neutral', 'Stress test, stopped early', 'Stopped because the NAS was shut down or restarted from DSM.'],
+    too_hot: ['warn', 'Stress test, too hot', 'Stopped at the temperature safety limit.'],
+    interrupted: ['bad', 'Stress test, NAS went down', 'Cut short when the NAS went down.'],
+    running: ['info', 'Stress test, running', 'Still running when this log was downloaded.'],
+    unknown: ['neutral', 'Stress test', 'The end of this run was not recorded.'],
+  };
 
   function renderEvents(a) {
     const tb = $('#events');
     tb.replaceChildren();
-    const ordered = a.events.slice().sort((x, y) => x.t - y.t);
-    ordered.forEach((e) => {
+    const fanSrcText = { sysfs: 'fan speed', snmp: 'fan status through SNMP', none: 'no fan data (DSM fan alerts are still watched)' };
+    a.events.forEach((e) => {
       let c, detail;
-      if (e.kind === 'first') { c = chip('info', 'Monitoring started'); detail = 'First reading in this log.'; }
-      else if (e.kind === 'clean') { c = chip('neutral', 'Clean restart'); detail = `Shut down normally after ${dur(e.prevUpS)} up, then off for ${dur(e.downS)}.`; }
-      else if (e.kind === 'unexpected') {
+      if (e.kind === 'first') {
+        c = chip('info', 'Monitoring started');
+        const bits = [];
+        if (e.cpuSrc) bits.push(e.cpuSrc === 'none' ? 'no CPU temperature' : 'CPU temperature');
+        if (e.fanSrc) bits.push(fanSrcText[e.fanSrc] || e.fanSrc);
+        detail = 'First reading in this log.' + (bits.length ? ` Sensors found: ${bits.join(', ')}.` : '');
+      } else if (e.kind === 'clean') {
+        c = chip('neutral', 'Clean restart');
+        detail = `Shut down normally after ${dur(e.prevUpS)} up, then off for ${dur(e.downS)}.`;
+      } else if (e.kind === 'unexpected') {
         c = chip('bad', 'Unexpected restart');
         detail = `Had been up ${dur(e.prevUpS)}. Last reading ${fmtTime.format(new Date(e.wentDown))}, booted again ${dur(e.downS)} later, with no clean shutdown in between.`;
+        if (e.stress) detail += ` It went down ${dur((e.wentDown - e.stress.from) / 1000)} into a stress test.`;
         if (e.downS >= 15 * 60) detail += ' It stayed down a long time.';
-      }
-      else if (e.kind === 'stall') { c = chip('warn', 'Readings stopped'); detail = `No readings for ${dur(e.gapS)}, and no reboot.`; }
-      else if (e.kind === 'monitor') { c = chip('neutral', 'Monitor restarted'); detail = `The monitor was not running for ${dur(e.gapS)}. The NAS stayed up.`; }
+      } else if (e.kind === 'stall') {
+        c = chip('warn', 'Readings stopped');
+        detail = `No readings for ${dur(e.gapS)}, and no reboot.`;
+      } else if (e.kind === 'monitor') {
+        c = chip('neutral', 'Monitor restarted');
+        detail = `The monitor was not running for ${dur(e.gapS)}. The NAS stayed up.`;
+      } else if (e.kind === 'stress') {
+        const s = e.run;
+        const [kind, label, text] = STRESS_END[s.end] || STRESS_END.unknown;
+        c = chip(kind, label);
+        const peaks = [];
+        if (s.cpu !== null) peaks.push(`CPU ${s.cpu} °C`);
+        if (s.disk !== null) peaks.push(`drive ${s.disk} °C`);
+        if (s.fan !== null) peaks.push(`fans up to ${fmtInt.format(s.fan)} rpm`);
+        if (s.load !== null) peaks.push(`load ${s.load.toFixed(1)}`);
+        detail = `Ran ${dur((s.to - s.from) / 1000)}${s.planned ? ` of ${dur(s.planned)} planned` : ''}. ${text}${peaks.length ? ` Peaks: ${peaks.join(', ')}.` : ''}`;
+      } else if (e.kind === 'fanstop') {
+        c = chip('bad', 'Fan stopped');
+        const ep = e.ep;
+        detail = `${fanLabel(ep.name)} read ${fmtInt.format(ep.minRpm)} rpm` + (ep.to > ep.from ? ` until ${fmtFull(ep.to)}` : '') + '.' + (ep.cpu !== null ? ` CPU reached ${ep.cpu} °C meanwhile.` : '');
+      } else if (e.kind === 'fanfail') {
+        c = chip('bad', 'Fan failed');
+        detail = `DSM reported ${e.ep.names.map(fanLabel).join(' and ').toLowerCase()} as failed` + (e.ep.to > e.ep.from ? ` until ${fmtFull(e.ep.to)}` : '') + '.';
+      } else if (e.kind === 'fanalert') {
+        c = chip('bad', 'DSM fan alert');
+        detail = e.msg ? `DSM log: ${e.msg}` : 'DSM logged a fan problem.';
+      } else if (e.kind === 'hotidle') {
+        c = chip('warn', 'Hot at idle');
+        const ep = e.ep;
+        const what = [ep.cpu !== null && ep.cpu >= a.thrCpu ? `CPU ${ep.cpu} °C` : null, ep.disk !== null && ep.disk >= a.thrDisk ? `drive ${ep.disk} °C` : null].filter(Boolean).join(' and ');
+        detail = `${what || 'High temperatures'} for ${dur((ep.to - ep.from) / 1000 + a.intervalS)} with almost no load${a.baseCpu !== null ? ` (idle CPU is usually about ${a.baseCpu} °C)` : ''}. Check the fans and vents.`;
+      } else return;
       tb.append(el('tr', null, el('td', { class: 'when', text: fmtFull(e.t) }), el('td', null, c), el('td', { class: 'detail', text: detail })));
     });
     if (a.endedWithShutdown) {
@@ -729,11 +1023,13 @@ td.detail { color: var(--ink-2); min-width: 220px; }
     const key = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
     a.rows.forEach((r) => {
       const k = key(r.t);
-      if (!days.has(k)) days.set(k, { n: 0, cpu: null, disk: null, u: 0, c: 0 });
+      if (!days.has(k)) days.set(k, { n: 0, ns: 0, cpu: null, disk: null, fan: null, fanFailed: false, fanOk: false, u: 0, c: 0 });
       const d = days.get(k);
-      d.n++;
+      if (r.type === 'hb' || r.type === 'boot' || r.type === 'start') { d.n++; if (r.stress) d.ns++; }
       if (r.cpu !== null) d.cpu = d.cpu === null ? r.cpu : Math.max(d.cpu, r.cpu);
       if (r.diskMax) d.disk = d.disk === null ? r.diskMax.temp : Math.max(d.disk, r.diskMax.temp);
+      r.fanRpm.forEach((f) => { d.fan = d.fan === null ? f.rpm : Math.min(d.fan, f.rpm); });
+      r.fanStatus.forEach((f) => { if (f.status === 'failed') d.fanFailed = true; else d.fanOk = true; });
     });
     a.events.forEach((e) => {
       const d = days.get(key(e.t));
@@ -743,13 +1039,17 @@ td.detail { color: var(--ink-2); min-width: 220px; }
     });
     [...days.entries()].sort((x, y) => x[0] - y[0]).forEach(([k, d]) => {
       const hours = Math.min(24, (d.n * a.intervalS) / 3600);
+      const stressH = Math.min(24, (d.ns * a.intervalS) / 3600);
+      const fan = d.fan !== null ? `${fmtInt.format(d.fan)} rpm` : d.fanFailed ? 'failed' : d.fanOk ? 'normal' : '–';
       tb.append(el('tr', null,
         el('td', { class: 'when', text: fmtDay.format(new Date(k)) }),
         el('td', { class: 'num', text: hours.toFixed(1) }),
+        el('td', { class: 'num', text: stressH ? `${stressH.toFixed(1)} h` : '–' }),
         el('td', { class: 'num', text: String(d.u) }),
         el('td', { class: 'num', text: String(d.c) }),
         el('td', { class: 'num', text: d.cpu === null ? '–' : `${d.cpu} °C` }),
         el('td', { class: 'num', text: d.disk === null ? '–' : `${d.disk} °C` }),
+        el('td', { class: 'num', text: fan }),
       ));
     });
   }
@@ -790,25 +1090,28 @@ td.detail { color: var(--ink-2); min-width: 220px; }
     return ticks;
   }
 
-  // Keep the highest point per 1.5px column so peaks survive thinning.
-  function thin(points, X) {
+  // Keep one point per 1.5px column. mode 'max' keeps peaks, 'min' keeps dips.
+  function thin(points, X, mode) {
     const out = [];
     let col = null, best = null;
+    const better = mode === 'min' ? (p, b) => p.v < b.v : (p, b) => p.v > b.v;
     points.forEach((p) => {
       const c = Math.floor(X(p.t) / 1.5);
       if (c !== col) { if (best) out.push(best); col = c; best = p; }
-      else if (p.v > best.v) best = p;
+      else if (better(p, best)) best = p;
     });
     if (best) out.push(best);
     if (points.length && out[out.length - 1] !== points[points.length - 1]) out.push(points[points.length - 1]);
     return out;
   }
 
+  const inRuns = (runs, t) => runs.some((s) => t >= s.from && t <= s.to);
+
   function drawChart(host, cfg) {
     host.replaceChildren();
     const W = Math.max(280, host.clientWidth);
     const H = cfg.height;
-    const m = { l: 44, r: cfg.endLabels ? 52 : 16, t: 10, b: 26 };
+    const m = { l: 48, r: cfg.endLabels ? 56 : 16, t: 10, b: 26 };
     const iw = W - m.l - m.r, ih = H - m.t - m.b;
     const x0 = cfg.x0, x1 = Math.max(cfg.x1, cfg.x0 + MIN);
     const X = (t) => m.l + ((t - x0) / (x1 - x0)) * iw;
@@ -821,6 +1124,14 @@ td.detail { color: var(--ink-2); min-width: 220px; }
     defs.append(pat);
     svg.append(defs);
 
+    // stress runs, behind everything
+    (cfg.stress || []).forEach((s) => {
+      const xa = Math.max(m.l, X(s.from)), xb = Math.min(m.l + iw, X(s.to));
+      const w = Math.max(2, xb - xa);
+      svg.append(svgEl('rect', { x: xa, y: m.t, width: w, height: ih, fill: 'var(--stress)', 'fill-opacity': 0.1 }));
+      svg.append(svgEl('rect', { x: xa, y: m.t, width: w, height: 3, fill: 'var(--stress)' }));
+    });
+
     // grid + y ticks
     cfg.y.ticks.forEach((v) => {
       const y = Y(v);
@@ -829,7 +1140,6 @@ td.detail { color: var(--ink-2); min-width: 220px; }
       tx.textContent = cfg.yFmt(v);
       svg.append(tx);
     });
-    // x ticks
     timeTicks(x0, x1, iw).forEach((tk) => {
       const x = X(tk.t);
       if (x < m.l - 0.5 || x > m.l + iw + 0.5) return;
@@ -842,15 +1152,14 @@ td.detail { color: var(--ink-2); min-width: 220px; }
     // off / gap bands
     (cfg.bands || []).forEach((b) => {
       const xa = X(b.from), xb = X(b.to);
-      const w = Math.max(3, xb - xa);
-      svg.append(svgEl('rect', { x: xa, y: m.t, width: w, height: ih, fill: `url(#${host.id}-hatch)` }));
+      svg.append(svgEl('rect', { x: xa, y: m.t, width: Math.max(3, xb - xa), height: ih, fill: `url(#${host.id}-hatch)` }));
     });
 
     // series
     cfg.series.forEach((s) => {
       s.segs.forEach((seg) => {
         if (!seg.length) return;
-        const pts = thin(seg, X);
+        const pts = thin(seg, X, s.thin);
         if (pts.length === 1) {
           svg.append(svgEl('circle', { cx: X(pts[0].t), cy: Y(pts[0].v), r: 2.5, fill: s.color }));
           return;
@@ -862,27 +1171,22 @@ td.detail { color: var(--ink-2); min-width: 220px; }
         }
         svg.append(svgEl('path', { d, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
       });
-      if (cfg.endLabels && s.endLabel) {
-        const lastSeg = s.segs.filter((g) => g.length).pop();
-        if (lastSeg) {
-          const p = lastSeg[lastSeg.length - 1];
-          s._end = { x: X(p.t), y: Y(p.v) };
-        }
-      }
     });
-    // end labels with simple collision avoidance
+
+    // end labels, nudged apart when they collide
     if (cfg.endLabels) {
-      const ends = cfg.series.filter((s) => s._end).sort((a, b) => a._end.y - b._end.y);
-      for (let i = 1; i < ends.length; i++) {
-        ends[i]._ly = Math.max(ends[i]._ly || ends[i]._end.y, (ends[i - 1]._ly || ends[i - 1]._end.y) + 14);
-      }
-      ends.forEach((s) => {
-        const ly = s._ly || s._end.y;
-        svg.append(svgEl('circle', { cx: s._end.x, cy: s._end.y, r: 4, fill: s.color, stroke: 'var(--surface)', 'stroke-width': 2 }));
-        const tx = svgEl('text', { x: m.l + iw + 8, y: ly + 4, class: 'end-label' });
-        tx.textContent = s.endLabel;
+      const ends = cfg.series.map((s) => {
+        const lastSeg = s.segs.filter((g) => g.length).pop();
+        if (!lastSeg || !s.endLabel) return null;
+        const p = lastSeg[lastSeg.length - 1];
+        return { s, x: X(p.t), y: Y(p.v), ly: Y(p.v) };
+      }).filter(Boolean).sort((a, b) => a.y - b.y);
+      for (let i = 1; i < ends.length; i++) ends[i].ly = Math.max(ends[i].y, ends[i - 1].ly + 14);
+      ends.forEach((e) => {
+        svg.append(svgEl('circle', { cx: e.x, cy: e.y, r: 4, fill: e.s.color, stroke: 'var(--surface)', 'stroke-width': 2 }));
+        const tx = svgEl('text', { x: m.l + iw + 8, y: e.ly + 4, class: 'end-label' });
+        tx.textContent = e.s.endLabel;
         svg.append(tx);
-        delete s._end; delete s._ly;
       });
     }
 
@@ -909,7 +1213,7 @@ td.detail { color: var(--ink-2); min-width: 220px; }
     tip.hidden = true;
     host.append(tip);
 
-    const hov = cfg.hover; // sorted rows
+    const hov = cfg.hover;
     let idx = -1;
     const nearest = (t) => {
       let lo = 0, hi = hov.length - 1;
@@ -925,13 +1229,18 @@ td.detail { color: var(--ink-2); min-width: 220px; }
       if (left + tw > W) left = x - 14 - tw;
       tip.style.left = Math.max(0, left) + 'px';
     };
+    const tipRow = (o) => {
+      const k = el('span', { class: 'tip-key' });
+      k.style.background = o.color || 'transparent';
+      return el('div', { class: 'tip-row' }, k, el('strong', { text: o.value }), el('span', { text: o.label }));
+    };
     const showBand = (b, x) => {
       cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('visibility', 'visible');
       dots.forEach((d) => d.setAttribute('visibility', 'hidden'));
       const label = { unexpected: 'Down, then an unexpected restart', clean: 'Off after a clean shutdown', stall: 'No readings, no reboot', monitor: 'Monitor not running' }[b.kind] || 'No readings';
       tip.replaceChildren(
         el('div', { class: 'tip-time', text: `${fmtFull(b.from)} to ${fmtTime.format(new Date(b.to))}` }),
-        el('div', { class: 'tip-row' }, el('strong', { text: dur((b.to - b.from) / 1000) }), el('span', { text: 'without readings' })),
+        tipRow({ value: dur((b.to - b.from) / 1000), label: 'without readings' }),
         el('div', { class: 'tip-row' }, el('span', { text: label })),
       );
       placeTip(x);
@@ -942,17 +1251,14 @@ td.detail { color: var(--ink-2); min-width: 220px; }
       const r = hov[idx];
       const x = X(r.t);
       cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('visibility', 'visible');
-      const rowsOut = cfg.tip(r);
       cfg.series.forEach((s, si) => {
         const v = s.at(r);
         if (v === null || v === undefined) { dots[si].setAttribute('visibility', 'hidden'); return; }
         dots[si].setAttribute('cx', x); dots[si].setAttribute('cy', Y(v)); dots[si].setAttribute('visibility', 'visible');
       });
-      tip.replaceChildren(el('div', { class: 'tip-time', text: fmtFull(r.t) }), ...rowsOut.map((o) => {
-        const k = el('span', { class: 'tip-key' });
-        k.style.background = o.color || 'transparent';
-        return el('div', { class: 'tip-row' }, k, el('strong', { text: o.value }), el('span', { text: o.label }));
-      }));
+      const out = cfg.tip(r);
+      if (inRuns(cfg.stress || [], r.t)) out.push({ color: 'var(--stress)', value: 'Stress test', label: 'running' });
+      tip.replaceChildren(el('div', { class: 'tip-time', text: fmtFull(r.t) }), ...out.map(tipRow));
       placeTip(x);
     };
     host.onpointermove = (ev) => {
@@ -977,9 +1283,37 @@ td.detail { color: var(--ink-2); min-width: 220px; }
     };
   }
 
+  function legendLine(color, label) {
+    const s = el('span');
+    const svg = svgEl('svg', { width: 14, height: 4, viewBox: '0 0 14 4', 'aria-hidden': 'true' });
+    svg.append(svgEl('rect', { y: 1, width: 14, height: 2, rx: 1, fill: color }));
+    s.append(svg, document.createTextNode(label));
+    return s;
+  }
+  function legendStress() {
+    const s = el('span');
+    const svg = svgEl('svg', { width: 16, height: 12, viewBox: '0 0 16 12', 'aria-hidden': 'true' });
+    svg.append(svgEl('rect', { width: 16, height: 12, rx: 2, fill: 'var(--stress)', 'fill-opacity': 0.12 }), svgEl('rect', { width: 16, height: 3, rx: 1, fill: 'var(--stress)' }));
+    s.append(svg, document.createTextNode('Stress test'));
+    return s;
+  }
+
+  function diskLookup(a) {
+    const diskRows = a.rows.filter((r) => r.diskMax);
+    return (t) => {
+      if (!diskRows.length) return null;
+      let lo = 0, hi = diskRows.length - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (diskRows[mid].t < t) lo = mid + 1; else hi = mid; }
+      if (lo > 0 && Math.abs(diskRows[lo - 1].t - t) < Math.abs(diskRows[lo].t - t)) lo--;
+      return Math.abs(diskRows[lo].t - t) <= 15 * MIN ? diskRows[lo].diskMax : null;
+    };
+  }
+
   function renderCharts(a) {
     const x0 = a.first.t, x1 = a.last.t;
     const c1 = 'var(--series-1)', c2 = 'var(--series-2)';
+    const diskAt = diskLookup(a);
+    document.querySelectorAll('.legend-stress').forEach((n) => { n.hidden = !a.stress.length; });
 
     // Uptime
     const maxUp = Math.max(...a.rows.map((r) => r.up), 1);
@@ -987,18 +1321,17 @@ td.detail { color: var(--ink-2); min-width: 220px; }
     const unit = inDays ? 86400 : 3600;
     const yUp = niceScale(0, maxUp / unit, 4);
     $('#upSub').textContent = `In ${inDays ? 'days' : 'hours'}. Climbs while it runs and drops to zero at every restart.`;
-    const upSegs = a.segs.map((s) => s.map((r) => ({ t: r.t, v: r.up / unit })));
     const markers = a.events.filter((e) => e.kind === 'unexpected' || e.kind === 'clean').map((e) => {
       const r = a.rows.find((x) => x.t >= e.t) || a.last;
       return { t: e.t, v: r.up / unit, kind: e.kind };
     });
     const upHost = $('#upChart');
-    upHost.setAttribute('aria-label', `Uptime chart. ${a.unexpected.length} unexpected and ${a.clean.length} clean restarts. Use the arrow keys to step through readings.`);
+    upHost.setAttribute('aria-label', `Uptime chart. ${a.unexpected.length} unexpected and ${a.clean.length} clean restarts, ${a.stress.length} stress tests. Use the arrow keys to step through readings.`);
     drawChart(upHost, {
       height: 230, x0, x1,
       y: yUp, yFmt: (v) => `${v}${inDays ? 'd' : 'h'}`,
-      series: [{ color: c1, area: true, segs: upSegs, at: (r) => r.up / unit }],
-      bands: a.bands, markers,
+      series: [{ color: c1, area: true, segs: a.segs.map((s) => s.map((r) => ({ t: r.t, v: r.up / unit }))), at: (r) => r.up / unit }],
+      bands: a.bands, stress: a.stress, markers,
       hover: a.rows,
       aria: 'Uptime over the monitored period',
       tip: (r) => [
@@ -1020,54 +1353,91 @@ td.detail { color: var(--ink-2); min-width: 220px; }
       cur.push({ t: r.t, v: r.diskMax.temp });
     });
     const temps = [...cpuSegs.flat(), ...diskSegs.flat()].map((p) => p.v);
-    const note = $('#tempNote');
+    const tNote = $('#tempNote');
     const tHost = $('#tempChart');
     if (!temps.length) {
       tHost.replaceChildren();
       tHost.hidden = true;
-      note.hidden = false;
-      note.textContent = 'No temperatures in this log yet. This unit may not report a CPU temperature, and drive temperatures appear after the first 10 minutes.';
-      return;
+      tNote.hidden = false;
+      tNote.textContent = 'No temperatures in this log yet. This unit may not report a CPU temperature, and drive temperatures appear after the first 10 minutes.';
+    } else {
+      tHost.hidden = false;
+      const notes = [];
+      if (!cpuSegs.length) notes.push('This unit did not report a CPU temperature.');
+      if (!diskSegs.length) notes.push('No drive temperatures yet.');
+      tNote.hidden = !notes.length;
+      tNote.textContent = notes.join(' ');
+      const series = [];
+      if (cpuSegs.length) series.push({ color: c1, segs: cpuSegs, endLabel: 'CPU', at: (r) => r.cpu });
+      if (diskSegs.length) series.push({ color: c2, segs: diskSegs, endLabel: 'Drive', at: (r) => { const d = diskAt(r.t); return d ? d.temp : null; } });
+      tHost.setAttribute('aria-label', 'Temperature chart. Use the arrow keys to step through readings.');
+      drawChart(tHost, {
+        height: 200, x0, x1, y: niceScale(Math.min(...temps) - 3, Math.max(...temps) + 3, 4), yFmt: (v) => `${v}°`,
+        series, endLabels: true, bands: a.bands, stress: a.stress, hover: a.rows,
+        aria: 'CPU and hottest drive temperature over the monitored period',
+        tip: (r) => {
+          const d = diskAt(r.t);
+          return [
+            { color: c1, value: r.cpu !== null ? `${r.cpu} °C` : 'n/a', label: 'CPU' },
+            { color: c2, value: d ? `${d.temp} °C` : 'n/a', label: d ? `drive ${d.name}` : 'drive' },
+            { value: r.load !== null ? r.load.toFixed(2) : 'n/a', label: 'load' },
+          ];
+        },
+      });
     }
-    tHost.hidden = false;
-    const notes = [];
-    if (!cpuSegs.length) notes.push('This unit did not report a CPU temperature.');
-    if (!diskSegs.length) notes.push('No drive temperatures yet.');
-    note.hidden = !notes.length;
-    note.textContent = notes.join(' ');
 
-    const yT = niceScale(Math.min(...temps) - 3, Math.max(...temps) + 3, 4);
-    const diskAt = (t) => {
-      if (!diskRows.length) return null;
-      let lo = 0, hi = diskRows.length - 1;
-      while (lo < hi) { const mid = (lo + hi) >> 1; if (diskRows[mid].t < t) lo = mid + 1; else hi = mid; }
-      if (lo > 0 && Math.abs(diskRows[lo - 1].t - t) < Math.abs(diskRows[lo].t - t)) lo--;
-      return Math.abs(diskRows[lo].t - t) <= 15 * MIN ? diskRows[lo].diskMax : null;
-    };
-    const series = [];
-    if (cpuSegs.length) series.push({ color: c1, segs: cpuSegs, endLabel: 'CPU', at: (r) => r.cpu });
-    if (diskSegs.length) series.push({ color: c2, segs: diskSegs, endLabel: 'Drive', at: (r) => { const d = diskAt(r.t); return d ? d.temp : null; } });
-    tHost.setAttribute('aria-label', 'Temperature chart. Use the arrow keys to step through readings.');
-    drawChart(tHost, {
-      height: 200, x0, x1, y: yT, yFmt: (v) => `${v}°`,
-      series, endLabels: true,
-      bands: a.bands,
-      hover: a.rows,
-      aria: 'CPU and hottest drive temperature over the monitored period',
-      tip: (r) => {
-        const d = diskAt(r.t);
-        return [
-          { color: c1, value: r.cpu !== null ? `${r.cpu} °C` : 'n/a', label: 'CPU' },
-          { color: c2, value: d ? `${d.temp} °C` : 'n/a', label: d ? `drive ${d.name}` : 'drive' },
-          { value: r.load !== null ? r.load.toFixed(2) : 'n/a', label: 'load' },
-        ];
-      },
-    });
+    // Fans
+    const fHost = $('#fanChart'), fNote = $('#fanNote'), fStatus = $('#fanStatus'), fLegend = $('#fanLegend');
+    fLegend.replaceChildren();
+    fStatus.hidden = true;
+    fNote.hidden = true;
+    if (a.fanMode === 'rpm') {
+      const names = a.fanNames.slice(0, FAN_COLORS.length);
+      $('#fanSub').textContent = 'Revolutions per minute, as reported by the fan sensors. A line at zero means a fan stopped.';
+      const series = names.map((name, i) => {
+        const segs = a.segs.map((s) => s.map((r) => { const f = r.fanRpm.find((x) => x.name === name); return f ? { t: r.t, v: f.rpm } : null; }).filter(Boolean)).filter((s) => s.length);
+        return { color: FAN_COLORS[i], segs, endLabel: fanLabel(name), thin: 'min', at: (r) => { const f = r.fanRpm.find((x) => x.name === name); return f ? f.rpm : null; } };
+      });
+      names.forEach((n, i) => fLegend.append(legendLine(FAN_COLORS[i], fanLabel(n))));
+      if (a.stress.length) fLegend.append(legendStress());
+      const maxRpm = Math.max(...a.rows.flatMap((r) => r.fanRpm.map((f) => f.rpm)), 500);
+      fHost.hidden = false;
+      fHost.setAttribute('aria-label', 'Fan speed chart. Use the arrow keys to step through readings.');
+      drawChart(fHost, {
+        height: 200, x0, x1, y: niceScale(0, maxRpm * 1.08, 4), yFmt: (v) => (v >= 1000 ? `${(v / 1000).toFixed(v % 1000 ? 1 : 0)}k` : String(v)),
+        series, endLabels: true, bands: a.bands, stress: a.stress, hover: a.rows,
+        aria: 'Fan speed over the monitored period',
+        tip: (r) => [
+          ...names.map((n, i) => { const f = r.fanRpm.find((x) => x.name === n); return { color: FAN_COLORS[i], value: f ? `${fmtInt.format(f.rpm)} rpm` : 'n/a', label: fanLabel(n) }; }),
+          { value: r.cpu !== null ? `${r.cpu} °C` : 'n/a', label: 'CPU' },
+        ],
+      });
+      if (a.fanNames.length > names.length) { fNote.hidden = false; fNote.textContent = `Showing the first ${names.length} of ${a.fanNames.length} fans.`; }
+    } else {
+      fHost.replaceChildren();
+      fHost.hidden = true;
+      fStatus.hidden = false;
+      if (a.fanMode === 'status') {
+        $('#fanSub').textContent = 'This unit reports fan status (normal or failed) through SNMP, but not speed.';
+        const nReadings = a.rows.filter((r) => r.fanStatus.length).length;
+        fStatus.replaceChildren(
+          a.fanFails.length ? chip('bad', `Failed ${plural(a.fanFails.length, 'time')}`) : chip('good', 'Normal in every reading'),
+          el('span', { class: 'sub', text: `${fmtInt.format(nReadings)} status readings.${a.fanAlerts.length ? ` ${plural(a.fanAlerts.length, 'DSM fan alert')}, listed below.` : ''}` }),
+        );
+      } else {
+        $('#fanSub').textContent = "This unit doesn't report fan speed or status to the monitor.";
+        fStatus.replaceChildren(
+          a.fanAlerts.length ? chip('bad', plural(a.fanAlerts.length, 'DSM fan alert')) : chip('good', 'No fan alerts from DSM'),
+        );
+        fNote.hidden = false;
+        fNote.textContent = 'DSM still watches the fans: if one fails, it beeps and writes to its log, and the monitor records that here. The "hot at idle" check above also catches a dead fan from the temperatures. To get a normal/failed reading every minute, turn on SNMP in DSM (Control Panel > Terminal & SNMP > SNMP) and restart the monitor.';
+      }
+    }
   }
 
   // ---------- state ----------
 
-  let current = null; // { text, isExample, fileName, loadedAt }
+  let current = null;
   let analysis = null;
 
   function storeGet() { try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { return null; } }
@@ -1128,7 +1498,6 @@ td.detail { color: var(--ink-2); min-width: 220px; }
     if (saved && saved.text) load(saved.text, { isExample: false, fileName: saved.fileName });
   });
 
-  // drag and drop anywhere
   let dragDepth = 0;
   const drop = $('#drop');
   const hasFiles = (e) => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
@@ -1140,14 +1509,20 @@ td.detail { color: var(--ink-2); min-width: 220px; }
     e.preventDefault(); dragDepth = 0; drop.hidden = true;
     readFile(e.dataTransfer.files[0]);
   });
-  // paste the CSV text
   window.addEventListener('paste', (e) => {
     const t = e.clipboardData && e.clipboardData.getData('text');
     if (t && /^\s*epoch,/.test(t)) { e.preventDefault(); load(t, { isExample: false, fileName: 'pasted log' }); }
   });
 
   let resizeTimer = null;
-  const ro = new ResizeObserver(() => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (analysis) renderCharts(analysis); }, 120); });
+  let lastWidth = 0;
+  const ro = new ResizeObserver((entries) => {
+    const w = entries[0].contentRect.width;
+    if (Math.abs(w - lastWidth) < 1) return;
+    lastWidth = w;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { if (analysis) renderCharts(analysis); }, 120);
+  });
   ro.observe(document.querySelector('.wrap'));
 
   const saved = storeGet();
